@@ -295,11 +295,12 @@
       border: 1px solid rgba(56, 189, 248, 0.6);
       border-radius: 12px;
       padding: 9px 14px;
-      display: flex;
+      display: none;
       align-items: center;
       gap: 10px;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
+    body.nav-active .turn-banner { display: flex; }
     .turn-arrow { font-size: 26px; font-weight: 900; color: #38bdf8; }
     .turn-dist { font-size: 19px; font-weight: 900; color: #ffffff; line-height: 1.1; }
     .turn-road { font-size: 11px; color: #cbd5e1; }
@@ -326,9 +327,9 @@
       background: rgba(8, 17, 30, 0.95);
       border: 1px solid rgba(16, 185, 129, 0.55);
       border-radius: 999px;
-      padding: 7px 16px;
+      padding: 7px 15px;
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       font-size: 12px;
       font-weight: 800;
@@ -362,6 +363,7 @@
     }
     .nav-kpi .lbl { font-size: 10px; color: var(--muted); }
     .nav-kpi .val { font-size: 15px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .nav-kpi .sub { font-size: 11px; color: var(--cyan); font-weight: 700; margin-top: 2px; }
     .nav-kpi .val.good { color: #34d399; }
     .nav-kpi .val.warn { color: #fbbf24; }
     .nav-kpi .val.bad { color: #f87171; }
@@ -565,7 +567,9 @@
           <div class="eta-pill-bar">
             <span id="navDistVal">-- km</span>
             <span>•</span>
-            <span id="navTimeVal">-- min</span>
+            <span id="navTimeVal">-- hr -- min</span>
+            <span>•</span>
+            <span id="navEtaClockPill" style="color:#38bdf8;">--:--</span>
             <span>•</span>
             <span id="navArrivalSocVal" style="color:#34d399;">--%</span>
           </div>
@@ -580,7 +584,8 @@
           </div>
           <div class="nav-kpi">
             <div class="lbl">เวลาถึง</div>
-            <div id="kpiTime" class="val">-- min</div>
+            <div id="kpiTime" class="val">-- hr -- min</div>
+            <div id="kpiEtaClock" class="sub">ถึง --:--</div>
           </div>
           <div class="nav-kpi">
             <div class="lbl">พลังงานที่ใช้</div>
@@ -713,6 +718,43 @@
     // เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS)
     let voiceNavEnabled = true;
     const spokenStepStages = new Set();
+
+    function formatDurationHrMin(durationMin) {
+      if (typeof durationMin !== "number" || Number.isNaN(durationMin) || durationMin < 0) return "-- hr -- min";
+      const totalMin = Math.round(durationMin);
+      const hr = Math.floor(totalMin / 60);
+      const min = totalMin % 60;
+      if (hr <= 0) return `${min} min`;
+      return `${hr} hr ${min} min`;
+    }
+
+    function formatEta24h(durationMin) {
+      if (typeof durationMin !== "number" || Number.isNaN(durationMin) || durationMin < 0) {
+        return { hhmm: "--:--", label: "ถึง --:--" };
+      }
+      const now = new Date();
+      const eta = new Date(now.getTime() + Math.round(durationMin) * 60000);
+      const pad = (n) => String(n).padStart(2, "0");
+      const hhmm = `${pad(eta.getHours())}:${pad(eta.getMinutes())}`;
+      const startDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const etaDay = new Date(eta.getFullYear(), eta.getMonth(), eta.getDate()).getTime();
+      const dayDiff = Math.round((etaDay - startDay) / 86400000);
+      const suffix = dayDiff > 0 ? ` +${dayDiff}d` : "";
+      return { hhmm: hhmm + suffix, label: `ถึง ${hhmm}${suffix}` };
+    }
+
+    function refreshEtaDisplays() {
+      const r = routeAlternatives[selectedRouteIdx];
+      if (!r) return;
+      const durText = formatDurationHrMin(r.durationMin);
+      const etaInfo = formatEta24h(r.durationMin);
+
+      document.getElementById("hudArrivalTime").textContent = etaInfo.hhmm;
+      document.getElementById("navTimeVal").textContent = durText;
+      document.getElementById("navEtaClockPill").textContent = etaInfo.label;
+      document.getElementById("kpiTime").textContent = durText;
+      document.getElementById("kpiEtaClock").textContent = etaInfo.label;
+    }
 
     function switchTab(tab, btn) {
       document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
@@ -914,6 +956,10 @@
         drawLaneHud();
       }
     }, 80);
+
+    setInterval(() => {
+      refreshEtaDisplays();
+    }, 15000);
 
     // ---------------- เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS) ----------------
     function toggleVoiceNav() {
@@ -1164,12 +1210,9 @@
         if (isLiveNav) evaluateTurnVoice(step);
       }
 
-      const eta = new Date(Date.now() + r.durationMin * 60000);
-      document.getElementById("hudArrivalTime").textContent = eta.toTimeString().slice(0, 5);
       document.getElementById("navDistVal").textContent = r.distanceKm.toFixed(1) + " km";
-      document.getElementById("navTimeVal").textContent = Math.round(r.durationMin) + " min";
       document.getElementById("kpiDist").textContent = r.distanceKm.toFixed(1) + " km";
-      document.getElementById("kpiTime").textContent = Math.round(r.durationMin) + " min";
+      refreshEtaDisplays();
       recalcArrivalSoc();
     }
 
