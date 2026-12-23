@@ -60,8 +60,10 @@
     .tab-page { display: none; }
     .tab-page.active { display: block; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 600px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
 
     .card {
       background: var(--card);
@@ -72,7 +74,6 @@
     }
 
     .card-title { font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
-    .kpi-val { font-size: 24px; font-weight: 800; color: #ffffff; }
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     .empty-state {
@@ -82,78 +83,6 @@
       text-align: center;
       font-size: 12px;
       color: var(--muted);
-    }
-
-    .temp-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      text-align: center;
-    }
-    .temp-label { font-size: 11px; color: var(--muted); }
-    .temp-val { font-size: 14px; font-weight: 700; color: var(--cyan); margin-top: 2px; }
-
-    .cells-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-    .cell-item {
-      background: var(--card-2);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 8px;
-      padding: 6px 4px;
-      text-align: center;
-      cursor: pointer;
-    }
-    .cell-item.warn { border-color: var(--warn); background: rgba(245, 158, 11, 0.14); }
-    .cell-item.danger { border-color: var(--danger); background: rgba(239, 68, 68, 0.18); }
-    .cell-id { font-size: 10px; color: var(--muted); }
-    .cell-v { font-size: 12px; font-weight: 700; color: #ffffff; }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    button, input, select { font-family: inherit; }
-
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn.primary { background: #059669; border-color: #10b981; color: #ffffff; }
-    .btn.cyan { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
-
-    canvas {
-      width: 100%;
-      height: 260px;
-      background: var(--card-2);
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .console-log {
-      background: #03070d;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      height: 240px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      color: #93c5fd;
-      white-space: pre-wrap;
-    }
-
-    .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
     }
 
     .dash-hero {
@@ -222,13 +151,78 @@
       transition: width 0.25s ease;
     }
 
-    .delta-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .delta-table th, .delta-table td {
-      padding: 8px 6px;
-      border-bottom: 1px solid rgba(29, 53, 87, 0.65);
-      text-align: left;
+    .info-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
     }
-    .delta-table th { color: var(--cyan); font-weight: 700; }
+    .info-lbl { font-size: 11px; color: var(--muted); }
+    .info-val { font-size: 14px; font-weight: 800; color: #ffffff; margin-top: 3px; word-break: break-all; }
+    .info-sub { font-size: 10px; color: var(--cyan); margin-top: 2px; }
+
+    .cells-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 7px; }
+    .cell-item {
+      background: var(--card-2);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 9px;
+      padding: 7px 5px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .cell-item.warn { border-color: var(--warn); background: rgba(245, 158, 11, 0.14); }
+    .cell-item.danger { border-color: var(--danger); background: rgba(239, 68, 68, 0.18); }
+    .cell-id { font-size: 10px; color: var(--muted); }
+    .cell-v { font-size: 12px; font-weight: 800; color: #ffffff; margin-top: 1px; }
+    .cell-t { font-size: 10px; color: var(--cyan); margin-top: 1px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    button, input, select { font-family: inherit; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary { background: #059669; border-color: #10b981; color: #ffffff; }
+    .btn.cyan { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
+
+    canvas {
+      width: 100%;
+      height: 260px;
+      background: var(--card-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .console-log {
+      background: #03070d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      height: 240px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #93c5fd;
+      white-space: pre-wrap;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+    }
 
     .bottom-nav {
       position: fixed;
@@ -236,13 +230,13 @@
       right: 0;
       bottom: 0;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: rgba(5, 10, 18, 0.96);
       border-top: 1px solid var(--border);
       z-index: 30;
     }
     .nav-btn {
-      padding: 10px 2px;
+      padding: 11px 2px;
       background: transparent;
       border: none;
       color: var(--muted);
@@ -271,37 +265,8 @@
   </header>
 
   <main class="container">
+    <!-- หน้าแรก: ภาพรวม (ย้ายวงแหวน SoH/SoC + HV Pack + Vehicle Info / 12V Battery / Motor & MCU มาไว้หน้าแรก) -->
     <section id="tab-overview" class="tab-page active">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title">SoC / SoH</div>
-          <div class="kpi-val"><span id="socVal">--</span>%</div>
-          <div class="kpi-sub">SoH: <span id="sohVal">--</span>%</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Delta V (ΔV)</div>
-          <div class="kpi-val"><span id="deltaVal">--</span> V</div>
-          <div class="kpi-sub">Min <span id="minVal">--</span>V / Max <span id="maxVal">--</span>V</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">อุณหภูมิโมดูลแบตเตอรี่ (รอเฟรมจาก OBD)</div>
-        <div id="tempContainer" class="empty-state">ยังไม่มีข้อมูลอุณหภูมิจาก OBD2 — เชื่อมต่อ BLE เพื่อสร้างรายการ T1–Tn</div>
-      </div>
-
-      <div class="card">
-        <div id="demoActionRow" class="btn-row">
-          <button class="btn primary" onclick="randomizeCells()">สุ่มทดสอบ (Demo)</button>
-          <button class="btn" onclick="simulateFault()">จำลองเซลล์ตก (Demo)</button>
-          <button class="btn" onclick="clearTelemetry()">ล้างข้อมูล</button>
-        </div>
-        <div class="card-title">แรงดันรายเซลล์ (<span id="cellCountLabel">รอ OBD</span>)</div>
-        <div id="cellsContainer" class="empty-state">ยังไม่มีข้อมูลแรงดันเซลล์จาก OBD2</div>
-      </div>
-    </section>
-
-    <section id="tab-dashboard" class="tab-page">
       <div class="dash-hero">
         <div class="dash-heading">HYPTEC HT EV Check</div>
         <div class="dash-sub">โหมดรอข้อมูลจริงจาก CAN Bus OBD2 (Vgate iCar Pro 2S)</div>
@@ -337,8 +302,34 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Volts / Temp / Cell Delta</div>
-        <div id="deltaContainer" class="empty-state">รอข้อมูลจาก BMS เพื่อสร้างตารางกลุ่มเซลล์</div>
+        <div class="card-title">สถานะระบบรถ</div>
+        <div class="grid-3">
+          <div class="info-box">
+            <div class="info-lbl">Vehicle Info (VIN)</div>
+            <div id="vinVal" class="info-val">--</div>
+            <div class="info-sub">22F190</div>
+          </div>
+          <div class="info-box">
+            <div class="info-lbl">12V Battery</div>
+            <div id="v12Val" class="info-val">-- V</div>
+            <div class="info-sub">Auxiliary</div>
+          </div>
+          <div class="info-box">
+            <div class="info-lbl">Motor &amp; MCU</div>
+            <div id="motorTempVal" class="info-val">-- °C</div>
+            <div class="info-sub">Drive Unit</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="demoActionRow" class="btn-row">
+          <button class="btn primary" onclick="randomizeCells()">สุ่มทดสอบ (Demo)</button>
+          <button class="btn" onclick="simulateFault()">จำลองเซลล์ตก (Demo)</button>
+          <button class="btn" onclick="clearTelemetry()">ล้างข้อมูล</button>
+        </div>
+        <div class="card-title">แรงดันและอุณหภูมิรายเซลล์ (<span id="cellCountLabel">รอ OBD</span>)</div>
+        <div id="cellsContainer" class="empty-state">ยังไม่มีข้อมูลรายเซลล์จาก OBD2</div>
       </div>
     </section>
 
@@ -364,7 +355,7 @@
           <input id="cmdInput" type="text" placeholder="พิมพ์คำสั่ง AT / PID เช่น 220101" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
           <button class="btn cyan" onclick="sendCmd(document.getElementById('cmdInput').value)">ส่ง</button>
         </div>
-        <div id="consoleLog" class="console-log">[WAIT OBD] ยังไม่สร้างกริดเซลล์/อุณหภูมิ รอเฟรมข้อมูลจาก BLE</div>
+        <div id="consoleLog" class="console-log">[WAIT OBD] ยังไม่สร้างกริดเซลล์ รอเฟรมข้อมูลจาก BLE</div>
       </div>
     </section>
 
@@ -394,7 +385,6 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" onclick="switchTab('overview', this)">ภาพรวม</button>
-    <button class="nav-btn" onclick="switchTab('dashboard', this)">แดชบอร์ด</button>
     <button class="nav-btn" onclick="switchTab('chart', this)">กราฟ</button>
     <button class="nav-btn" onclick="switchTab('console', this)">คอนโซล</button>
     <button class="nav-btn" onclick="switchTab('settings', this)">ตั้งค่า</button>
@@ -403,10 +393,13 @@
   <script>
     let telemetry = {
       voltages: [],
-      temps: [],
+      cellTemps: [],
       soc: null,
       soh: null,
       packVoltage: null,
+      vin: null,
+      v12: null,
+      motorTemp: null,
       source: "NONE"
     };
     let rxBuffer = "";
@@ -424,7 +417,17 @@
     }
 
     function clearTelemetry() {
-      telemetry = { voltages: [], temps: [], soc: null, soh: null, packVoltage: null, source: "NONE" };
+      telemetry = {
+        voltages: [],
+        cellTemps: [],
+        soc: null,
+        soh: null,
+        packVoltage: null,
+        vin: null,
+        v12: null,
+        motorTemp: null,
+        source: "NONE"
+      };
       renderTelemetry();
     }
 
@@ -432,13 +435,22 @@
       if (Array.isArray(payload.voltages) && payload.voltages.length > 0) {
         telemetry.voltages = payload.voltages.map(Number).filter(n => !Number.isNaN(n));
       }
-      if (Array.isArray(payload.temps) && payload.temps.length > 0) {
-        telemetry.temps = payload.temps.map(Number).filter(n => !Number.isNaN(n));
+      if (Array.isArray(payload.cellTemps) && payload.cellTemps.length > 0) {
+        telemetry.cellTemps = payload.cellTemps.map(Number).filter(n => !Number.isNaN(n));
+      } else if (Array.isArray(payload.temps) && payload.temps.length > 0 && telemetry.voltages.length > 0) {
+        // กรณีเฟรมส่งมาเป็นโซนอุณหภูมิ ให้กระจายตามลำดับเซลล์ชั่วคราวจนกว่าจะมีรายเซลล์จริง
+        const zones = payload.temps.map(Number).filter(n => !Number.isNaN(n));
+        telemetry.cellTemps = telemetry.voltages.map((_, idx) => zones[idx % zones.length]);
       }
       if (typeof payload.soc === "number" && !Number.isNaN(payload.soc)) telemetry.soc = payload.soc;
       if (typeof payload.soh === "number" && !Number.isNaN(payload.soh)) telemetry.soh = payload.soh;
       if (typeof payload.packVoltage === "number" && !Number.isNaN(payload.packVoltage)) {
         telemetry.packVoltage = payload.packVoltage;
+      }
+      if (typeof payload.vin === "string" && payload.vin.trim()) telemetry.vin = payload.vin.trim();
+      if (typeof payload.v12 === "number" && !Number.isNaN(payload.v12)) telemetry.v12 = payload.v12;
+      if (typeof payload.motorTemp === "number" && !Number.isNaN(payload.motorTemp)) {
+        telemetry.motorTemp = payload.motorTemp;
       }
       telemetry.source = source;
       renderTelemetry();
@@ -446,103 +458,71 @@
 
     function randomizeCells() {
       const sampleCount = 96;
+      const voltages = Array.from({ length: sampleCount }, () => +(3.305 + Math.random() * 0.025).toFixed(3));
+      const cellTemps = voltages.map((_, i) => +(30.0 + ((i % 8) * 0.4) + Math.random() * 1.5).toFixed(1));
       applyTelemetryFromObd({
-        voltages: Array.from({ length: sampleCount }, () => +(3.305 + Math.random() * 0.025).toFixed(3)),
-        temps: Array.from({ length: 8 }, () => +(29 + Math.random() * 5).toFixed(1)),
+        voltages,
+        cellTemps,
         soc: +(45 + Math.random() * 50).toFixed(1),
         soh: +(96 + Math.random() * 3.8).toFixed(1),
-        packVoltage: +(710 + Math.random() * 40).toFixed(1)
+        packVoltage: +(720 + Math.random() * 35).toFixed(1),
+        vin: "LW4HYPTEC620DEMO",
+        v12: +(13.7 + Math.random() * 0.5).toFixed(1),
+        motorTemp: +(42 + Math.random() * 12).toFixed(0)
       }, "DEMO");
     }
 
     function simulateFault() {
-      const v = Array.from({ length: 96 }, () => +(3.310 + Math.random() * 0.015).toFixed(3));
-      v[24] = 3.120;
+      const sampleCount = 96;
+      const voltages = Array.from({ length: sampleCount }, () => +(3.310 + Math.random() * 0.015).toFixed(3));
+      const cellTemps = voltages.map(() => +(31.0 + Math.random() * 1.2).toFixed(1));
+      voltages[24] = 3.120;
+      cellTemps[24] = 38.6;
       applyTelemetryFromObd({
-        voltages: v,
-        temps: [31.2, 31.8, 32.0, 38.6, 31.5, 30.9, 31.4, 31.1],
+        voltages,
+        cellTemps,
         soc: 64.2,
         soh: 97.1,
-        packVoltage: 724.5
+        packVoltage: 724.5,
+        vin: "LW4HYPTEC620FAULT",
+        v12: 13.9,
+        motorTemp: 49
       }, "DEMO FAULT");
     }
 
     function renderTelemetry() {
-      const { voltages, temps, soc, soh, packVoltage, source } = telemetry;
+      const { voltages, cellTemps, soc, soh, packVoltage, vin, v12, motorTemp, source } = telemetry;
       const hasVolt = voltages.length > 0;
-      const hasTemp = temps.length > 0;
 
       document.getElementById("demoActionRow").style.display = isBleConnected ? "none" : "flex";
-      document.getElementById("socVal").textContent = soc !== null ? soc.toFixed(1) : "--";
-      document.getElementById("sohVal").textContent = soh !== null ? soh.toFixed(1) : "--";
       document.getElementById("cellCountLabel").textContent = hasVolt ? `${voltages.length} เซลล์ (${source})` : "รอ OBD";
 
-      const tempContainer = document.getElementById("tempContainer");
-      if (!hasTemp) {
-        tempContainer.className = "empty-state";
-        tempContainer.textContent = "ยังไม่มีข้อมูลอุณหภูมิจาก OBD2 — เชื่อมต่อ BLE เพื่อสร้างรายการ T1–Tn";
-      } else {
-        tempContainer.className = "grid-4";
-        tempContainer.innerHTML = temps.map((t, i) => `
-          <div class="temp-box">
-            <div class="temp-label">T${i + 1}</div>
-            <div class="temp-val">${t.toFixed(1)}°C</div>
-          </div>
-        `).join("");
-      }
+      document.getElementById("vinVal").textContent = vin || "--";
+      document.getElementById("v12Val").textContent = v12 !== null ? v12.toFixed(1) + " V" : "-- V";
+      document.getElementById("motorTempVal").textContent = motorTemp !== null ? motorTemp.toFixed(0) + " °C" : "-- °C";
 
       const cellsContainer = document.getElementById("cellsContainer");
-      const deltaContainer = document.getElementById("deltaContainer");
-
       if (!hasVolt) {
-        document.getElementById("minVal").textContent = "--";
-        document.getElementById("maxVal").textContent = "--";
-        document.getElementById("deltaVal").textContent = "--";
         cellsContainer.className = "empty-state";
-        cellsContainer.textContent = "ยังไม่มีข้อมูลแรงดันเซลล์จาก OBD2";
-        deltaContainer.className = "empty-state";
-        deltaContainer.textContent = "รอข้อมูลจาก BMS เพื่อสร้างตารางกลุ่มเซลล์";
+        cellsContainer.textContent = "ยังไม่มีข้อมูลรายเซลล์จาก OBD2";
       } else {
-        const minV = Math.min(...voltages);
         const maxV = Math.max(...voltages);
-        const avgV = voltages.reduce((a, b) => a + b, 0) / voltages.length;
-        const deltaV = maxV - minV;
-
-        document.getElementById("minVal").textContent = minV.toFixed(3);
-        document.getElementById("maxVal").textContent = maxV.toFixed(3);
-        document.getElementById("deltaVal").textContent = deltaV.toFixed(3);
-
         cellsContainer.className = "cells-grid";
         cellsContainer.innerHTML = voltages.map((v, i) => {
           const diff = maxV - v;
           let cls = "";
           if (diff >= 0.12) cls = "danger";
           else if (diff >= 0.05) cls = "warn";
+          const t = cellTemps[i];
+          const tempLabel = typeof t === "number" && !Number.isNaN(t) ? `${t.toFixed(1)}°C` : "--°C";
           return `
-            <div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V')">
+            <div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V, Temp = ${tempLabel}')">
               <div class="cell-id">#${String(i + 1).padStart(3, '0')}</div>
               <div class="cell-v">${v.toFixed(3)}V</div>
+              <div class="cell-t">${tempLabel}</div>
             </div>
           `;
         }).join("");
-
-        const groups = Math.min(4, voltages.length);
-        const chunk = Math.ceil(voltages.length / groups);
-        const rows = Array.from({ length: groups }, (_, g) => {
-          const slice = voltages.slice(g * chunk, (g + 1) * chunk);
-          const gAvg = slice.reduce((a, b) => a + b, 0) / Math.max(slice.length, 1);
-          const gDiff = gAvg - avgV;
-          const tempText = hasTemp ? `${temps[g % temps.length].toFixed(1)} °C` : "--";
-          return `<tr><td>Group ${g + 1}</td><td>${gAvg.toFixed(3)} V</td><td>${tempText}</td><td>${gDiff.toFixed(3)} V</td></tr>`;
-        }).join("");
-
-        deltaContainer.className = "";
-        deltaContainer.innerHTML = `
-          <table class="delta-table">
-            <thead><tr><th>Group</th><th>Volts</th><th>Temp</th><th>Delta</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        `;
       }
 
       document.getElementById("dashSohVal").textContent = soh !== null ? soh.toFixed(1) + "%" : "--%";
@@ -687,7 +667,10 @@
 
         if (did === "F190") {
           const vin = bytesToAscii(payload);
-          if (vin.length >= 10) logMsg("VIN < " + vin);
+          if (vin.length >= 10) {
+            logMsg("VIN < " + vin);
+            applyTelemetryFromObd({ vin }, `OBD ${parsed.header || "VIN"}`);
+          }
           return { did, vin };
         }
 
