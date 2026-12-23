@@ -191,10 +191,67 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .btn.sm { padding: 7px 10px; font-size: 12px; }
     .btn.primary { background: #059669; border-color: #10b981; color: #ffffff; }
     .btn.cyan { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
     .btn.warn { background: #b45309; border-color: #f59e0b; color: #ffffff; }
     .btn.danger { background: #b91c1c; border-color: #ef4444; color: #ffffff; }
+
+    /* Search & Autocomplete Dropdown */
+    .search-slot { position: relative; margin-bottom: 10px; }
+    .slot-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .slot-coord-tag { font-size: 11px; color: var(--cyan); font-weight: 700; }
+    .search-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .search-input {
+      flex: 1;
+      min-width: 190px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .dropdown-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 900;
+      background: #071322;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: none;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65);
+    }
+    .dropdown-list.open { display: block; }
+    .dropdown-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(29, 53, 87, 0.65);
+      cursor: pointer;
+    }
+    .dropdown-item:last-child { border-bottom: none; }
+    .dropdown-item:hover { background: rgba(2, 132, 199, 0.24); }
+    .dropdown-name { font-size: 13px; font-weight: 700; color: #ffffff; }
+    .dropdown-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .via-stop-card {
+      background: rgba(17, 31, 54, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 9px;
+      margin-bottom: 8px;
+    }
 
     canvas {
       width: 100%;
@@ -501,26 +558,54 @@
       </div>
     </section>
 
-    <!-- แท็บนำทาง GlassDash HUD + โหมดเริ่มนำทาง + รับลิงก์/พิกัดจาก PugEV -->
+    <!-- แท็บนำทาง GlassDash HUD -->
     <section id="tab-nav" class="tab-page">
       <div class="card planner-panel">
-        <div class="card-title">ค้นหาปลายทาง / รับลิงก์จาก PugEV หรือแอปอื่น</div>
-        <div class="btn-row">
-          <input id="externalTargetInput" type="text" placeholder="พิมพ์ชื่อสถานที่, วางลิงก์ PugEV/Google Maps, geo:lat,lon หรือ lat,lon" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
-          <button class="btn cyan" onclick="searchPlaceDest()">ค้นหา/รับพิกัด</button>
-          <button class="btn" onclick="pasteClipboardTarget()">วางจาก Clipboard</button>
-          <button class="btn" onclick="useCurrentGpsOrigin()">GPS ต้นทาง</button>
-        </div>
-        <div class="nav-grid">
-          <div class="field" style="margin:0;">
-            <label>จุดแวะพัก / จุดเปลี่ยนเส้นทาง (ลากหมุดบนแผนที่ได้)</label>
-            <input id="viaCoordsInput" type="text" value="15.1186,102.0980" onchange="updateViaFromInput()" />
+        <!-- ช่อง 1: ปลายทาง / ลิงก์ PugEV -->
+        <div class="search-slot">
+          <div class="slot-label">
+            <span>1. ปลายทาง / ลิงก์ PugEV (ค้นหาชื่อหรือลากหมุดได้)</span>
+            <span id="destCoordTag" class="slot-coord-tag">14.3532,100.5689</span>
           </div>
-          <div class="field" style="margin:0;">
-            <label>ปลายทาง (lat,lon)</label>
-            <input id="destCoordsInput" type="text" value="14.3532,100.5689" onchange="updateDestFromInput()" />
+          <div class="search-row">
+            <input id="destSearchInput" class="search-input" type="text"
+              value="14.3532,100.5689"
+              placeholder="พิมพ์ชื่อสถานที่, วางลิงก์ PugEV/Google Maps หรือ lat,lon"
+              oninput="debouncedSlotSearch('dest')"
+              onkeydown="if(event.key==='Enter'){runSlotSearch('dest');}" />
+            <button class="btn cyan" onclick="runSlotSearch('dest')">ค้นหา</button>
+            <button class="btn" onclick="pasteClipboardTarget()">Clipboard</button>
           </div>
+          <div id="destDropdown" class="dropdown-list"></div>
         </div>
+
+        <!-- ช่อง 2: จุดแวะพักแบบไดนามิก + ปุ่ม + จุดแวะ -->
+        <div class="search-slot">
+          <div class="slot-label">
+            <span>2. จุดแวะพัก (ลากหมุดบนแผนที่หรือค้นหาได้)</span>
+            <button class="btn sm cyan" onclick="addViaStop()">+ จุดแวะ</button>
+          </div>
+          <div id="viaStopsContainer"></div>
+        </div>
+
+        <!-- ช่อง 3: จุดเริ่มต้น / ต้นทาง -->
+        <div class="search-slot" style="margin-bottom:12px;">
+          <div class="slot-label">
+            <span>3. จุดเริ่มต้น / ต้นทาง (<span id="originSourceLabel">กำหนดเอง</span>)</span>
+            <span id="originCoordTag" class="slot-coord-tag">15.2287,104.8564</span>
+          </div>
+          <div class="search-row">
+            <input id="originSearchInput" class="search-input" type="text"
+              value="15.2287,104.8564"
+              placeholder="ค้นหาจุดเริ่มต้นจาก Google Maps / lat,lon"
+              oninput="debouncedSlotSearch('origin')"
+              onkeydown="if(event.key==='Enter'){runSlotSearch('origin');}" />
+            <button class="btn cyan" onclick="runSlotSearch('origin')">ค้นหา</button>
+            <button class="btn" onclick="useCurrentGpsOrigin()">ใช้ GPS ปัจจุบัน</button>
+          </div>
+          <div id="originDropdown" class="dropdown-list"></div>
+        </div>
+
         <div class="btn-row">
           <button class="btn primary" style="font-size:14px;padding:10px 16px;" onclick="startGuidedNavigation()">เริ่มนำทาง</button>
           <button class="btn" onclick="calculateRoute(true)">คำนวณเส้นทางใหม่</button>
@@ -596,7 +681,7 @@
             <div id="kpiArrivalSoc" class="val">--%</div>
           </div>
         </div>
-        <div id="navStatusText" class="empty-state">ลากหมุดจุดแวะพักบนแผนที่เพื่อเปลี่ยนเส้นทาง แล้วกด "เริ่มนำทาง"</div>
+        <div id="navStatusText" class="empty-state">ลากหมุดบนแผนที่เพื่อเปลี่ยนเส้นทาง แล้วกด "เริ่มนำทาง"</div>
       </div>
 
       <div class="card planner-panel">
@@ -650,6 +735,13 @@
 
     <section id="tab-settings" class="tab-page">
       <div class="card">
+        <div class="card-title">Google Places API Key (สำหรับค้นหาชื่อสถานที่จาก Google Maps)</div>
+        <div class="field">
+          <label>Places API Key (เว้นว่างได้เพื่อใช้ Nominatim ฟรี)</label>
+          <input id="googlePlacesKeyInput" type="password" placeholder="AIza..." oninput="savePlacesKey(this.value)" />
+        </div>
+      </div>
+      <div class="card">
         <div class="card-title">การเชื่อมต่อ Vgate iCar Pro 2S (BLE)</div>
         <div id="bleStatusBox" style="font-size:12px;color:#93c5fd;margin-bottom:8px;">
           สถานะ: พร้อมใช้งาน (Native BLE — รอรับข้อมูล OBD)
@@ -685,6 +777,7 @@
     const CELL_TEMP_OVER_C = 38.0;
     const CELL_TEMP_DELTA_OVER_C = 6.0;
     const MOTOR_TEMP_OVER_C = 85.0;
+    const PLACES_KEY_STORAGE = "hyptec_google_places_key";
 
     let telemetry = {
       voltages: [], cellTemps: [], soc: null, soh: null,
@@ -700,13 +793,18 @@
     let navMap = null;
     let routeLayer = null;
     let originMarker = null;
-    let viaMarker = null;
     let destMarker = null;
+    let viaMarkers = [];
     let useVia = true;
     let autoZoomEnabled = true;
+
     let originCoord = [15.2287, 104.8564];
-    let viaCoord = [15.1186, 102.0980];
+    let originSource = "manual"; // "gps" | "manual"
     let destCoord = [14.3532, 100.5689];
+    let viaStops = [
+      { id: 1, name: "จุดแวะพัก 1", query: "15.1186,102.0980", coord: [15.1186, 102.0980] }
+    ];
+
     let routeAlternatives = [];
     let selectedRouteIdx = 0;
     let watchId = null;
@@ -714,10 +812,18 @@
     let currentSpeedKmh = 0;
     let laneAnimPhase = 0;
     let lastHandledExternalUrl = "";
+    let slotSearchTimers = {};
 
-    // เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS)
     let voiceNavEnabled = true;
     const spokenStepStages = new Set();
+
+    function savePlacesKey(val) {
+      localStorage.setItem(PLACES_KEY_STORAGE, (val || "").trim());
+    }
+
+    function getPlacesKey() {
+      return (localStorage.getItem(PLACES_KEY_STORAGE) || "").trim();
+    }
 
     function formatDurationHrMin(durationMin) {
       if (typeof durationMin !== "number" || Number.isNaN(durationMin) || durationMin < 0) return "-- hr -- min";
@@ -748,7 +854,6 @@
       if (!r) return;
       const durText = formatDurationHrMin(r.durationMin);
       const etaInfo = formatEta24h(r.durationMin);
-
       document.getElementById("hudArrivalTime").textContent = etaInfo.hhmm;
       document.getElementById("navTimeVal").textContent = durText;
       document.getElementById("navEtaClockPill").textContent = etaInfo.label;
@@ -763,6 +868,7 @@
       if (btn) btn.classList.add('active');
       if (tab === 'chart') drawChart();
       if (tab === 'nav') {
+        renderViaStopsUi();
         initNavMap();
         drawLaneHud();
         setTimeout(() => { if (navMap) navMap.invalidateSize(); }, 120);
@@ -794,14 +900,10 @@
         if (startSocEl && !startSocEl.dataset.manual) startSocEl.value = payload.soc.toFixed(1);
       }
       if (typeof payload.soh === "number" && !Number.isNaN(payload.soh)) telemetry.soh = payload.soh;
-      if (typeof payload.packVoltage === "number" && !Number.isNaN(payload.packVoltage)) {
-        telemetry.packVoltage = payload.packVoltage;
-      }
+      if (typeof payload.packVoltage === "number" && !Number.isNaN(payload.packVoltage)) telemetry.packVoltage = payload.packVoltage;
       if (typeof payload.vin === "string" && payload.vin.trim()) telemetry.vin = payload.vin.trim();
       if (typeof payload.v12 === "number" && !Number.isNaN(payload.v12)) telemetry.v12 = payload.v12;
-      if (typeof payload.motorTemp === "number" && !Number.isNaN(payload.motorTemp)) {
-        telemetry.motorTemp = payload.motorTemp;
-      }
+      if (typeof payload.motorTemp === "number" && !Number.isNaN(payload.motorTemp)) telemetry.motorTemp = payload.motorTemp;
       telemetry.source = source;
       renderTelemetry();
       recalcArrivalSoc();
@@ -813,12 +915,9 @@
       const cellTemps = voltages.map((_, i) => +(30.0 + ((i % 8) * 0.4) + Math.random() * 1.5).toFixed(1));
       applyTelemetryFromObd({
         voltages, cellTemps,
-        soc: +(45 + Math.random() * 50).toFixed(1),
-        soh: +(96 + Math.random() * 3.8).toFixed(1),
-        packVoltage: +(720 + Math.random() * 35).toFixed(1),
-        vin: "LW4HYPTEC620DEMO",
-        v12: +(13.5 + Math.random() * 1.0).toFixed(1),
-        motorTemp: +(42 + Math.random() * 25).toFixed(0)
+        soc: +(45 + Math.random() * 50).toFixed(1), soh: +(96 + Math.random() * 3.8).toFixed(1),
+        packVoltage: +(720 + Math.random() * 35).toFixed(1), vin: "LW4HYPTEC620DEMO",
+        v12: +(13.5 + Math.random() * 1.0).toFixed(1), motorTemp: +(42 + Math.random() * 25).toFixed(0)
       }, "DEMO");
     }
 
@@ -826,11 +925,9 @@
       const sampleCount = 96;
       const voltages = Array.from({ length: sampleCount }, () => +(3.310 + Math.random() * 0.015).toFixed(3));
       const cellTemps = voltages.map(() => +(31.0 + Math.random() * 1.2).toFixed(1));
-      voltages[24] = 3.120;
-      cellTemps[24] = 42.5;
+      voltages[24] = 3.120; cellTemps[24] = 42.5;
       applyTelemetryFromObd({
-        voltages, cellTemps,
-        soc: 64.2, soh: 97.1, packVoltage: 724.5,
+        voltages, cellTemps, soc: 64.2, soh: 97.1, packVoltage: 724.5,
         vin: "LW4HYPTEC620FAULT", v12: 13.9, motorTemp: 92
       }, "DEMO FAULT");
     }
@@ -838,11 +935,9 @@
     function renderTelemetry() {
       const { voltages, cellTemps, soc, soh, packVoltage, vin, v12, motorTemp, source } = telemetry;
       const hasVolt = voltages.length > 0;
-
       document.getElementById("demoActionRow").style.display = isBleConnected ? "none" : "flex";
       document.getElementById("cellCountLabel").textContent = hasVolt ? `${voltages.length} เซลล์ (${source})` : "รอ OBD";
       document.getElementById("vinVal").textContent = vin || "--";
-
       if (v12 !== null) {
         const pct12 = Math.max(0, Math.min(100, ((v12 - 10) / 6) * 100));
         document.getElementById("v12Val").textContent = v12.toFixed(1) + " V";
@@ -851,7 +946,6 @@
         document.getElementById("v12Val").textContent = "-- V";
         document.getElementById("v12Ring").style.setProperty("--pct", "0%");
       }
-
       const motorRing = document.getElementById("motorRing");
       if (motorTemp !== null) {
         const pctM = Math.max(0, Math.min(100, motorTemp));
@@ -863,7 +957,6 @@
         motorRing.style.setProperty("--pct", "0%");
         motorRing.classList.remove("over");
       }
-
       const cellsContainer = document.getElementById("cellsContainer");
       if (!hasVolt) {
         cellsContainer.className = "empty-state";
@@ -872,7 +965,6 @@
         const maxV = Math.max(...voltages);
         const validTemps = cellTemps.filter(t => typeof t === "number" && !Number.isNaN(t));
         const avgTemp = validTemps.length ? validTemps.reduce((a, b) => a + b, 0) / validTemps.length : null;
-
         cellsContainer.className = "cells-grid";
         cellsContainer.innerHTML = voltages.map((v, i) => {
           const diff = maxV - v;
@@ -885,12 +977,10 @@
           return `<div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V, Temp = ${tempLabel}')"><div class="cell-id">#${String(i + 1).padStart(3, '0')}</div><div class="cell-v">${v.toFixed(3)}V</div><div class="cell-t ${isOverTemp ? "over" : ""}">${tempLabel}</div></div>`;
         }).join("");
       }
-
       document.getElementById("dashSohVal").textContent = soh !== null ? soh.toFixed(1) + "%" : "--%";
       document.getElementById("dashSocVal").textContent = soc !== null ? soc.toFixed(0) + "%" : "--%";
       document.getElementById("sohRing").style.setProperty("--pct", (soh ?? 0) + "%");
       document.getElementById("socRing").style.setProperty("--pct", (soc ?? 0) + "%");
-
       const displayPack = packVoltage !== null ? packVoltage : (hasVolt ? voltages.reduce((a, b) => a + b, 0) : null);
       document.getElementById("dashPackVolt").textContent = displayPack !== null ? displayPack.toFixed(1) + " V" : "-- V";
       document.getElementById("dashHvFill").style.width = (soc !== null ? Math.max(0, Math.min(100, soc)) : 0) + "%";
@@ -925,43 +1015,23 @@
       const ctx = canvas.getContext("2d");
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-
-      ctx.fillStyle = "#0a192f";
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(56,189,248,0.45)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.25, h); ctx.lineTo(w * 0.42, 24);
-      ctx.moveTo(w * 0.75, h); ctx.lineTo(w * 0.58, 24);
-      ctx.stroke();
-
-      ctx.setLineDash([12, 14]);
-      ctx.lineDashOffset = -laneAnimPhase;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.5, h); ctx.lineTo(w * 0.5, 24);
-      ctx.stroke();
+      ctx.fillStyle = "#0a192f"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(56,189,248,0.45)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(w * 0.25, h); ctx.lineTo(w * 0.42, 24);
+      ctx.moveTo(w * 0.75, h); ctx.lineTo(w * 0.58, 24); ctx.stroke();
+      ctx.setLineDash([12, 14]); ctx.lineDashOffset = -laneAnimPhase;
+      ctx.beginPath(); ctx.moveTo(w * 0.5, h); ctx.lineTo(w * 0.5, 24); ctx.stroke();
       ctx.setLineDash([]);
-
-      ctx.fillStyle = "#e2e8f0";
-      ctx.beginPath();
-      ctx.roundRect(w * 0.5 - 18, h - 64, 36, 52, 8);
-      ctx.fill();
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(w * 0.5 - 14, h - 56, 28, 12);
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.roundRect(w * 0.5 - 18, h - 64, 36, 52, 8); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(w * 0.5 - 14, h - 56, 28, 12);
     }
 
     setInterval(() => {
-      if (currentSpeedKmh > 1) {
-        laneAnimPhase = (laneAnimPhase + currentSpeedKmh * 0.12) % 26;
-        drawLaneHud();
-      }
+      if (currentSpeedKmh > 1) { laneAnimPhase = (laneAnimPhase + currentSpeedKmh * 0.12) % 26; drawLaneHud(); }
     }, 80);
+    setInterval(() => { refreshEtaDisplays(); }, 15000);
 
-    setInterval(() => {
-      refreshEtaDisplays();
-    }, 15000);
-
-    // ---------------- เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS) ----------------
+    // ---------------- เสียงนำทาง TTS ----------------
     function toggleVoiceNav() {
       voiceNavEnabled = !voiceNavEnabled;
       const label = `เสียง: ${voiceNavEnabled ? "ON" : "OFF"}`;
@@ -976,8 +1046,7 @@
       if (!voiceNavEnabled || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "th-TH";
-      utter.rate = 1.0;
+      utter.lang = "th-TH"; utter.rate = 1.0;
       const voices = window.speechSynthesis.getVoices();
       const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("th"));
       if (thVoice) utter.voice = thVoice;
@@ -1019,51 +1088,289 @@
 
     function resetVoiceStages() { spokenStepStages.clear(); }
 
-    // ---------------- ระบบนำทาง GlassDash + รับลิงก์จาก PugEV ----------------
+    // ---------------- ค้นหาสถานที่ Google Places (มี fallback Nominatim) ----------------
+    function parseLatLngText(raw) {
+      if (!raw) return null;
+      let str = decodeURIComponent(String(raw).trim());
+      const qMatch = str.match(/(?:google\.navigation:|maps\.google\.|google\.com\/maps|waze\.com\/ul)[^?]*[?&]?(?:q|query|destination|daddr|ll)=([^&]+)/i);
+      if (qMatch) str = qMatch[1];
+      const m =
+        str.match(/geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i) ||
+        str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ||
+        str.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+      if (!m) return null;
+      const lat = parseFloat(m[1]), lon = parseFloat(m[2]);
+      if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
+      return (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) ? [lat, lon] : null;
+    }
+
+    async function fetchPlaceCandidates(rawQuery) {
+      const q = (rawQuery || "").trim();
+      if (!q) return [];
+      const coord = parseLatLngText(q);
+      if (coord) {
+        return [{ name: `${coord[0].toFixed(5)}, ${coord[1].toFixed(5)}`, sub: "พิกัดโดยตรง", lat: coord[0], lon: coord[1], source: "coord" }];
+      }
+
+      const key = getPlacesKey();
+      if (key) {
+        try {
+          const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Goog-Api-Key": key,
+              "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.location"
+            },
+            body: JSON.stringify({ textQuery: q, languageCode: "th", regionCode: "TH", maxResultCount: 5 })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const places = (data.places || []).filter(p => p.location);
+            if (places.length) {
+              return places.map(p => ({
+                name: p.displayName?.text || p.formattedAddress || q,
+                sub: p.formattedAddress || "",
+                lat: p.location.latitude,
+                lon: p.location.longitude,
+                source: "Google Maps"
+              }));
+            }
+          }
+        } catch (_) {}
+      }
+
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=th&q=${encodeURIComponent(q)}`);
+      const list = await res.json();
+      return (list || []).map(item => ({
+        name: item.display_name.split(",")[0],
+        sub: item.display_name,
+        lat: parseFloat(item.lat),
+        lon: parseFloat(item.lon),
+        source: "OSM"
+      }));
+    }
+
+    function debouncedSlotSearch(slotKey) {
+      clearTimeout(slotSearchTimers[slotKey]);
+      slotSearchTimers[slotKey] = setTimeout(() => runSlotSearch(slotKey, true), 380);
+    }
+
+    async function runSlotSearch(slotKey, silent = false) {
+      let inputEl, dropdownEl;
+      if (slotKey === "dest") {
+        inputEl = document.getElementById("destSearchInput");
+        dropdownEl = document.getElementById("destDropdown");
+      } else if (slotKey === "origin") {
+        inputEl = document.getElementById("originSearchInput");
+        dropdownEl = document.getElementById("originDropdown");
+      } else {
+        const stopId = Number(slotKey.replace("via_", ""));
+        inputEl = document.getElementById(`via-input-${stopId}`);
+        dropdownEl = document.getElementById(`via-dropdown-${stopId}`);
+      }
+      if (!inputEl || !dropdownEl) return;
+
+      const raw = inputEl.value.trim();
+      if (!raw) { dropdownEl.classList.remove("open"); return; }
+
+      const directCoord = parseLatLngText(raw);
+      if (directCoord && !silent) {
+        applySlotSelection(slotKey, {
+          name: `${directCoord[0].toFixed(5)}, ${directCoord[1].toFixed(5)}`,
+          sub: "พิกัดจากลิงก์/ข้อความ",
+          lat: directCoord[0],
+          lon: directCoord[1]
+        });
+        return;
+      }
+
+      const candidates = await fetchPlaceCandidates(raw);
+      if (!candidates.length) {
+        if (!silent) alert("ไม่พบสถานที่ ลองพิมพ์ชื่อใหม่หรือกรอก lat,lon");
+        dropdownEl.classList.remove("open");
+        return;
+      }
+
+      dropdownEl.innerHTML = candidates.map((c, idx) => `
+        <div class="dropdown-item" data-idx="${idx}">
+          <div class="dropdown-name">${c.name} <span style="color:var(--cyan);font-size:10px;">[${c.source}]</span></div>
+          <div class="dropdown-sub">${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} — ${c.sub}</div>
+        </div>
+      `).join("");
+      dropdownEl.querySelectorAll(".dropdown-item").forEach((el, idx) => {
+        el.onclick = () => applySlotSelection(slotKey, candidates[idx]);
+      });
+      dropdownEl.classList.add("open");
+    }
+
+    function applySlotSelection(slotKey, place) {
+      const coordStr = `${place.lat.toFixed(4)},${place.lon.toFixed(4)}`;
+      if (slotKey === "dest") {
+        destCoord = [place.lat, place.lon];
+        document.getElementById("destSearchInput").value = `${place.name} (${coordStr})`;
+        document.getElementById("destCoordTag").textContent = coordStr;
+        document.getElementById("destDropdown").classList.remove("open");
+        if (destMarker) destMarker.setLatLng(destCoord);
+        resetVoiceStages();
+        calculateRoute(true);
+      } else if (slotKey === "origin") {
+        originSource = "manual";
+        originCoord = [place.lat, place.lon];
+        document.getElementById("originSearchLabel") && null;
+        document.getElementById("originSourceLabel").textContent = "ล็อกต้นทางเอง";
+        document.getElementById("originSearchInput").value = `${place.name} (${coordStr})`;
+        document.getElementById("originCoordTag").textContent = coordStr;
+        document.getElementById("originDropdown").classList.remove("open");
+        if (originMarker) originMarker.setLatLng(originCoord);
+        resetVoiceStages();
+        calculateRoute(true);
+      } else {
+        const stopId = Number(slotKey.replace("via_", ""));
+        const stop = viaStops.find(s => s.id === stopId);
+        if (!stop) return;
+        stop.name = place.name;
+        stop.coord = [place.lat, place.lon];
+        stop.query = `${place.name} (${coordStr})`;
+        const inputEl = document.getElementById(`via-input-${stopId}`);
+        const tagEl = document.getElementById(`via-tag-${stopId}`);
+        const ddEl = document.getElementById(`via-dropdown-${stopId}`);
+        if (inputEl) inputEl.value = stop.query;
+        if (tagEl) tagEl.textContent = coordStr;
+        if (ddEl) ddEl.classList.remove("open");
+        syncViaMarkers();
+        resetVoiceStages();
+        calculateRoute(false);
+      }
+    }
+
+    // ---------------- ช่อง 2: รายการจุดแวะแบบไดนามิก ----------------
+    function renderViaStopsUi() {
+      const container = document.getElementById("viaStopsContainer");
+      if (!container) return;
+      if (!viaStops.length) {
+        container.innerHTML = `<div class="empty-state">ยังไม่มีจุดแวะพัก กด "+ จุดแวะ" เพื่อเพิ่ม</div>`;
+        return;
+      }
+      container.innerHTML = viaStops.map((stop, idx) => {
+        const coordStr = `${stop.coord[0].toFixed(4)},${stop.coord[1].toFixed(4)}`;
+        return `
+          <div class="via-stop-card" style="position:relative;">
+            <div class="slot-label">
+              <span>จุดแวะที่ ${idx + 1}</span>
+              <span id="via-tag-${stop.id}" class="slot-coord-tag">${coordStr}</span>
+            </div>
+            <div class="search-row">
+              <input id="via-input-${stop.id}" class="search-input" type="text"
+                value="${stop.query}"
+                placeholder="ค้นหาจุดแวะหรือ lat,lon"
+                oninput="debouncedSlotSearch('via_${stop.id}')"
+                onkeydown="if(event.key==='Enter'){runSlotSearch('via_${stop.id}');}" />
+              <button class="btn sm cyan" onclick="runSlotSearch('via_${stop.id}')">ค้นหา</button>
+              <button class="btn sm warn" onclick="focusViaMarker(${stop.id})">ลากหมุด</button>
+              <button class="btn sm danger" onclick="removeViaStop(${stop.id})">ลบ</button>
+            </div>
+            <div id="via-dropdown-${stop.id}" class="dropdown-list"></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addViaStop(coord = null, labelName = "") {
+      const baseCoord = coord || (navMap ? [navMap.getCenter().lat, navMap.getCenter().lng] : [14.9799, 102.0977]);
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      const coordStr = `${baseCoord[0].toFixed(4)},${baseCoord[1].toFixed(4)}`;
+      viaStops.push({
+        id,
+        name: labelName || `จุดแวะพัก ${viaStops.length + 1}`,
+        query: labelName ? `${labelName} (${coordStr})` : coordStr,
+        coord: baseCoord
+      });
+      useVia = true;
+      renderViaStopsUi();
+      syncViaMarkers();
+      calculateRoute(false);
+    }
+
+    function removeViaStop(id) {
+      viaStops = viaStops.filter(s => s.id !== id);
+      renderViaStopsUi();
+      syncViaMarkers();
+      calculateRoute(false);
+    }
+
+    function focusViaMarker(id) {
+      const idx = viaStops.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      initNavMap();
+      const coord = viaStops[idx].coord;
+      if (navMap) navMap.setView(coord, Math.max(navMap.getZoom(), 13), { animate: true });
+      const marker = viaMarkers[idx];
+      if (marker) marker.openPopup();
+    }
+
+    function syncViaMarkers() {
+      if (!navMap) return;
+      viaMarkers.forEach(m => navMap.removeLayer(m));
+      viaMarkers = [];
+      if (!useVia) return;
+
+      viaStops.forEach((stop, idx) => {
+        const marker = L.marker(stop.coord, { draggable: true })
+          .addTo(navMap)
+          .bindPopup(`จุดแวะที่ ${idx + 1}: ${stop.name} (ลากได้)`);
+
+        marker.on("dragend", () => {
+          const p = marker.getLatLng();
+          const coordStr = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+          stop.coord = [p.lat, p.lng];
+          stop.query = `${stop.name} (${coordStr})`;
+          const inputEl = document.getElementById(`via-input-${stop.id}`);
+          const tagEl = document.getElementById(`via-tag-${stop.id}`);
+          if (inputEl) inputEl.value = stop.query;
+          if (tagEl) tagEl.textContent = coordStr;
+          resetVoiceStages();
+          calculateRoute(false);
+        });
+        viaMarkers.push(marker);
+      });
+    }
+
+    // ---------------- แผนที่ Leaflet & OSRM ----------------
     function initNavMap() {
       if (navMap || typeof L === "undefined") return;
       navMap = L.map("navMap").setView(originCoord, 7);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OSM" }).addTo(navMap);
       routeLayer = L.layerGroup().addTo(navMap);
-      originMarker = L.marker(originCoord, { draggable: true }).addTo(navMap).bindPopup("ต้นทาง");
-      viaMarker = L.marker(viaCoord, { draggable: true }).addTo(navMap).bindPopup("จุดแวะพัก (ลากได้)");
-      destMarker = L.marker(destCoord, { draggable: true }).addTo(navMap).bindPopup("ปลายทาง");
 
-      originMarker.on("dragend", () => { const p = originMarker.getLatLng(); originCoord = [p.lat, p.lng]; resetVoiceStages(); calculateRoute(false); });
-      viaMarker.on("dragend", () => {
-        const p = viaMarker.getLatLng(); viaCoord = [p.lat, p.lng];
-        document.getElementById("viaCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-        resetVoiceStages(); calculateRoute(false);
+      originMarker = L.marker(originCoord, { draggable: true }).addTo(navMap).bindPopup("ต้นทาง (ลากได้)");
+      destMarker = L.marker(destCoord, { draggable: true }).addTo(navMap).bindPopup("ปลายทาง (ลากได้)");
+
+      originMarker.on("dragend", () => {
+        const p = originMarker.getLatLng();
+        const coordStr = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+        originSource = "manual";
+        originCoord = [p.lat, p.lng];
+        document.getElementById("originSourceLabel").textContent = "ล็อกต้นทางเอง";
+        document.getElementById("originSearchInput").value = coordStr;
+        document.getElementById("originCoordTag").textContent = coordStr;
+        resetVoiceStages();
+        calculateRoute(false);
       });
+
       destMarker.on("dragend", () => {
-        const p = destMarker.getLatLng(); destCoord = [p.lat, p.lng];
-        document.getElementById("destCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-        resetVoiceStages(); calculateRoute(true);
+        const p = destMarker.getLatLng();
+        const coordStr = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+        destCoord = [p.lat, p.lng];
+        document.getElementById("destSearchInput").value = coordStr;
+        document.getElementById("destCoordTag").textContent = coordStr;
+        resetVoiceStages();
+        calculateRoute(true);
       });
 
+      syncViaMarkers();
       drawLaneHud();
       calculateRoute(true);
-    }
-
-    function parseLatLngText(raw) {
-      if (!raw) return null;
-      let str = decodeURIComponent(String(raw).trim());
-
-      const qMatch = str.match(/(?:google\.navigation:|maps\.google\.|google\.com\/maps|waze\.com\/ul)[^?]*[?&]?(?:q|query|destination|daddr|ll)=([^&]+)/i);
-      if (qMatch) {
-        str = qMatch[1];
-      }
-
-      const m =
-        str.match(/geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i) ||
-        str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ||
-        str.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
-
-      if (!m) return null;
-      const lat = parseFloat(m[1]);
-      const lon = parseFloat(m[2]);
-      if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
-      return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
     }
 
     function handleExternalNavIntent(rawTarget) {
@@ -1072,8 +1379,9 @@
       if (!parsed) return false;
       lastHandledExternalUrl = rawTarget;
       destCoord = parsed;
-      document.getElementById("externalTargetInput").value = rawTarget;
-      document.getElementById("destCoordsInput").value = `${parsed[0].toFixed(4)},${parsed[1].toFixed(4)}`;
+      const coordStr = `${parsed[0].toFixed(4)},${parsed[1].toFixed(4)}`;
+      document.getElementById("destSearchInput").value = `${rawTarget} (${coordStr})`;
+      document.getElementById("destCoordTag").textContent = coordStr;
       switchTab("nav", document.querySelectorAll(".nav-btn")[1]);
       initNavMap();
       if (destMarker) destMarker.setLatLng(destCoord);
@@ -1090,53 +1398,35 @@
         lastHandledExternalUrl = "";
         if (!handleExternalNavIntent(text)) alert("ไม่พบพิกัดหรือลิงก์นำทางใน Clipboard");
       } catch (_) {
-        alert("ไม่สามารถอ่าน Clipboard อัตโนมัติได้ กรุณาวางลิงก์ในช่องด้านบน");
+        alert("ไม่สามารถอ่าน Clipboard อัตโนมัติได้ กรุณาวางลิงก์ในช่องปลายทาง");
       }
     }
 
-    async function searchPlaceDest() {
-      const inputEl = document.getElementById("externalTargetInput");
-      const q = (inputEl?.value || "").trim();
-      if (!q) return;
-
-      const parsed = parseLatLngText(q);
-      if (parsed) {
-        lastHandledExternalUrl = "";
-        handleExternalNavIntent(`${parsed[0]},${parsed[1]}`);
-        document.getElementById("navStatusText").textContent =
-          `รับพิกัดจาก PugEV แล้ว: ${parsed[0].toFixed(4)}, ${parsed[1].toFixed(4)}`;
-        return;
-      }
-
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
-        );
-        const list = await res.json();
-        if (Array.isArray(list) && list.length) {
-          lastHandledExternalUrl = "";
-          handleExternalNavIntent(`${list[0].lat},${list[0].lon}`);
-          document.getElementById("navStatusText").textContent = `ปลายทาง: ${list[0].display_name}`;
-        } else {
-          alert("ไม่พบสถานที่ ลองวางพิกัด lat,lon หรือลิงก์แผนที่แทน");
-        }
-      } catch (_) {
-        alert("ค้นหาสถานที่ไม่ได้ชั่วคราว");
-      }
+    function toggleViaPin() {
+      useVia = !useVia;
+      syncViaMarkers();
+      resetVoiceStages();
+      calculateRoute(false);
     }
 
-    function updateViaFromInput() { const p = parseLatLngText(document.getElementById("viaCoordsInput").value); if (p) { viaCoord = p; if (viaMarker) viaMarker.setLatLng(viaCoord); resetVoiceStages(); calculateRoute(false); } }
-    function updateDestFromInput() { const p = parseLatLngText(document.getElementById("destCoordsInput").value); if (p) { destCoord = p; if (destMarker) destMarker.setLatLng(destCoord); resetVoiceStages(); calculateRoute(true); } }
-    function toggleViaPin() { useVia = !useVia; if (navMap && viaMarker) useVia ? viaMarker.addTo(navMap) : navMap.removeLayer(viaMarker); resetVoiceStages(); calculateRoute(false); }
-    function toggleAutoZoom() { autoZoomEnabled = !autoZoomEnabled; document.getElementById("autoZoomBtn").textContent = `Auto-Zoom: ${autoZoomEnabled ? "ON" : "OFF"}`; }
+    function toggleAutoZoom() {
+      autoZoomEnabled = !autoZoomEnabled;
+      document.getElementById("autoZoomBtn").textContent = `Auto-Zoom: ${autoZoomEnabled ? "ON" : "OFF"}`;
+    }
 
     function useCurrentGpsOrigin() {
       if (!navigator.geolocation) return alert("ไม่รองรับ GPS");
       navigator.geolocation.getCurrentPosition((pos) => {
+        originSource = "gps";
         originCoord = [pos.coords.latitude, pos.coords.longitude];
+        const coordStr = `${originCoord[0].toFixed(4)},${originCoord[1].toFixed(4)}`;
+        document.getElementById("originSourceLabel").textContent = "GPS ปัจจุบัน";
+        document.getElementById("originSearchInput").value = coordStr;
+        document.getElementById("originCoordTag").textContent = coordStr;
         initNavMap();
         if (originMarker) originMarker.setLatLng(originCoord);
-        resetVoiceStages(); calculateRoute(true);
+        resetVoiceStages();
+        calculateRoute(true);
       }, (err) => alert("ดึง GPS ไม่สำเร็จ: " + err.message), { enableHighAccuracy: true });
     }
 
@@ -1151,20 +1441,21 @@
       document.getElementById("hudGear").textContent = "D";
       resetVoiceStages();
       speakTextTh("เริ่มนำทางครับ");
-
       if (navMap) setTimeout(() => navMap.invalidateSize(), 120);
 
       watchId = navigator.geolocation.watchPosition((pos) => {
-        originCoord = [pos.coords.latitude, pos.coords.longitude];
         currentSpeedKmh = (typeof pos.coords.speed === "number" && pos.coords.speed > 0) ? pos.coords.speed * 3.6 : currentSpeedKmh;
         document.getElementById("hudSpeedVal").textContent = Math.round(currentSpeedKmh);
         initNavMap();
-        if (originMarker) originMarker.setLatLng(originCoord);
-        if (navMap && autoZoomEnabled) {
-          const targetZoom = currentSpeedKmh >= 90 ? 13 : (currentSpeedKmh >= 45 ? 15 : 16);
-          navMap.setView(originCoord, targetZoom, { animate: true });
+        if (originSource === "gps") {
+          originCoord = [pos.coords.latitude, pos.coords.longitude];
+          if (originMarker) originMarker.setLatLng(originCoord);
+          if (navMap && autoZoomEnabled) {
+            const targetZoom = currentSpeedKmh >= 90 ? 13 : (currentSpeedKmh >= 45 ? 15 : 16);
+            navMap.setView(originCoord, targetZoom, { animate: true });
+          }
+          calculateRoute(false);
         }
-        calculateRoute(false);
       }, (err) => {
         document.getElementById("navStatusText").textContent = "GPS คลาดเคลื่อน: " + err.message;
       }, { enableHighAccuracy: true, maximumAge: 1500 });
@@ -1172,9 +1463,7 @@
 
     function stopGuidedNavigation() {
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-      isLiveNav = false;
-      currentSpeedKmh = 0;
+      watchId = null; isLiveNav = false; currentSpeedKmh = 0;
       document.body.classList.remove("nav-active");
       document.getElementById("hudSpeedVal").textContent = "0";
       document.getElementById("hudGear").textContent = "P";
@@ -1191,7 +1480,8 @@
 
     async function calculateRoute(fitBounds = false) {
       initNavMap();
-      const pts = useVia ? [originCoord, viaCoord, destCoord] : [originCoord, destCoord];
+      const activeVias = useVia ? viaStops.map(s => s.coord) : [];
+      const pts = [originCoord, ...activeVias, destCoord];
       const url = `https://router.project-osrm.org/route/v1/driving/${pts.map(p => `${p[1]},${p[0]}`).join(";")}?overview=full&geometries=geojson&steps=true&alternatives=true`;
       try {
         const data = await (await fetch(url)).json();
@@ -1205,7 +1495,9 @@
           }));
         } else throw new Error();
       } catch (_) {
-        const d = (useVia ? haversineKm(originCoord, viaCoord) + haversineKm(viaCoord, destCoord) : haversineKm(originCoord, destCoord)) * 1.22;
+        let d = 0;
+        for (let i = 0; i < pts.length - 1; i++) d += haversineKm(pts[i], pts[i + 1]);
+        d *= 1.22;
         routeAlternatives = [{ label: "เส้นทางตรง (สำรอง)", distanceKm: d, durationMin: (d / 85) * 60, coords: pts, steps: [] }];
       }
       selectedRouteIdx = 0;
@@ -1225,7 +1517,9 @@
       const r = routeAlternatives[selectedRouteIdx];
       if (!r || !routeLayer) return;
       routeLayer.clearLayers();
-      routeAlternatives.forEach((alt, i) => { if (i !== selectedRouteIdx) L.polyline(alt.coords, { color: "#64748b", weight: 4, opacity: 0.55, dashArray: "6 6" }).addTo(routeLayer); });
+      routeAlternatives.forEach((alt, i) => {
+        if (i !== selectedRouteIdx) L.polyline(alt.coords, { color: "#64748b", weight: 4, opacity: 0.55, dashArray: "6 6" }).addTo(routeLayer);
+      });
       const line = L.polyline(r.coords, { color: "#22d3ee", weight: 6, opacity: 0.95 }).addTo(routeLayer);
       if (fitBounds && navMap && !autoZoomEnabled) navMap.fitBounds(line.getBounds(), { padding: [24, 24] });
 
@@ -1255,7 +1549,6 @@
       const speedFactor = currentSpeedKmh > 100 ? 1.18 : (currentSpeedKmh > 80 ? 1.08 : 1.0);
       const effWhKm = baseWh * speedFactor;
       document.getElementById("hudWhKm").textContent = Math.round(effWhKm);
-
       const usedKwh = (r.distanceKm * effWhKm) / 1000;
       document.getElementById("navKwhVal").textContent = usedKwh.toFixed(1) + " kWh";
 
@@ -1271,15 +1564,14 @@
       }
 
       const arrivalSoc = +(startSoc - (usedKwh / cap) * 100 - reservePct).toFixed(1);
-      arrEl.textContent = arrivalSoc + "%";
-      kpiEl.textContent = arrivalSoc + "%";
-      hudRemEl.textContent = arrivalSoc + "%";
+      arrEl.textContent = arrivalSoc + "%"; kpiEl.textContent = arrivalSoc + "%"; hudRemEl.textContent = arrivalSoc + "%";
       kpiEl.className = "val " + (arrivalSoc >= 20 ? "good" : (arrivalSoc >= 5 ? "warn" : "bad"));
       statusEl.textContent = arrivalSoc >= 20
         ? `ถึงที่หมายสบาย (ใช้ไฟ ~${usedKwh.toFixed(1)} kWh ที่ ${Math.round(effWhKm)} Wh/km)`
         : `แบตเหลือน้อย/ไม่พอถึงที่หมาย — แนะนำลากจุดแวะพักเพื่อแวะชาร์จ`;
     }
 
+    // ---------------- OBD2 BLE ----------------
     function logMsg(msg) { const log = document.getElementById("consoleLog"); log.textContent += `\n${msg}`; log.scrollTop = log.scrollHeight; }
     function setBleStatus(text, isError = false) { const box = document.getElementById("bleStatusBox"); if (box) { box.textContent = "สถานะ: " + text; box.style.color = isError ? "#f87171" : "#34d399"; } logMsg((isError ? "ERR: " : "INFO: ") + text); }
     function getNativeBlePlugin() { return window.Capacitor?.Plugins?.BluetoothLe || null; }
@@ -1394,6 +1686,16 @@
       const url = ev?.detail?.url || ev?.url;
       if (url) handleExternalNavIntent(url);
     });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-slot")) {
+        document.querySelectorAll(".dropdown-list.open").forEach(el => el.classList.remove("open"));
+      }
+    });
+
+    const savedKeyInput = document.getElementById("googlePlacesKeyInput");
+    if (savedKeyInput) savedKeyInput.value = getPlacesKey();
+    renderViaStopsUi();
 
     (function checkUrlTarget() {
       const href = window.location.href;
