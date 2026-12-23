@@ -484,7 +484,7 @@
       </div>
     </section>
 
-    <!-- แท็บนำทาง GlassDash HUD + Real-time Arrival SoC -->
+    <!-- แท็บนำทาง GlassDash HUD + Real-time Arrival SoC + เสียงสไตล์ Google Maps -->
     <section id="tab-nav" class="tab-page">
       <div class="card">
         <div class="card-title">ค้นหาปลายทาง / รับพิกัดจากแอปอื่น (PugEV / Google Maps / geo:)</div>
@@ -508,6 +508,7 @@
           <button class="btn" onclick="calculateRoute(true)">คำนวณเส้นทางใหม่</button>
           <button class="btn warn" onclick="toggleViaPin()">เปิด/ซ่อนจุดแวะพัก</button>
           <button class="btn" id="autoZoomBtn" onclick="toggleAutoZoom()">Auto-Zoom: ON</button>
+          <button class="btn" id="voiceNavBtn" onclick="toggleVoiceNav()">เสียง: ON</button>
           <button class="btn" onclick="openInGoogleMaps()">เปิด Google Maps</button>
         </div>
         <div id="routeAlternatives" class="btn-row" style="margin-bottom:0;"></div>
@@ -694,6 +695,10 @@
     let currentSpeedKmh = 0;
     let laneAnimPhase = 0;
 
+    // เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS)
+    let voiceNavEnabled = true;
+    const spokenStepStages = new Set();
+
     function switchTab(tab, btn) {
       document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
@@ -864,7 +869,6 @@
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // ถนนจำลองมุมมอง HUD
       ctx.fillStyle = "#0a192f";
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "rgba(56,189,248,0.45)";
@@ -874,7 +878,6 @@
       ctx.moveTo(w * 0.75, h); ctx.lineTo(w * 0.58, 24);
       ctx.stroke();
 
-      // เส้นประกลางถนนวิ่งตามความเร็ว
       ctx.setLineDash([12, 14]);
       ctx.lineDashOffset = -laneAnimPhase;
       ctx.beginPath();
@@ -882,7 +885,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // รถจำลองตรงกลาง
       ctx.fillStyle = "#e2e8f0";
       ctx.beginPath();
       ctx.roundRect(w * 0.5 - 18, h - 64, 36, 52, 8);
@@ -898,6 +900,83 @@
       }
     }, 80);
 
+    // ---------------- เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS) ----------------
+    function toggleVoiceNav() {
+      voiceNavEnabled = !voiceNavEnabled;
+      const btn = document.getElementById("voiceNavBtn");
+      if (btn) btn.textContent = `เสียง: ${voiceNavEnabled ? "ON" : "OFF"}`;
+      if (!voiceNavEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakTextTh(text) {
+      if (!voiceNavEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "th-TH";
+      utter.rate = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("th"));
+      if (thVoice) utter.voice = thVoice;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function buildTurnActionTh(step) {
+      const road = step.name ? ` เข้าสู่ ${step.name}` : "";
+      const mod = step.maneuver?.modifier || "";
+      const type = step.maneuver?.type || "";
+
+      if (type === "arrive") return "ถึงที่หมายแล้วครับ";
+      if (type === "roundabout" || type === "rotary") return `เข้าวงเวียน${road}`;
+      if (mod.includes("uturn")) return `กลับรถ${road}`;
+      if (mod.includes("sharp left")) return `เลี้ยวซ้ายหักศอก${road}`;
+      if (mod.includes("slight left")) return `เบี่ยงซ้าย${road}`;
+      if (mod.includes("left")) return `เลี้ยวซ้าย${road}`;
+      if (mod.includes("sharp right")) return `เลี้ยวขวาหักศอก${road}`;
+      if (mod.includes("slight right")) return `เบี่ยงขวา${road}`;
+      if (mod.includes("right")) return `เลี้ยวขวา${road}`;
+      return `ขับตรงไป${road}`;
+    }
+
+    function evaluateTurnVoice(step) {
+      if (!voiceNavEnabled || !step) return;
+      const dist = step.distance || 0;
+      const loc = step.maneuver?.location?.join(",") || "unknown";
+      const action = buildTurnActionTh(step);
+
+      let stage = null;
+      let phrase = "";
+
+      if (step.maneuver?.type === "arrive" && dist <= 80) {
+        stage = "arrive";
+        phrase = "อีกสักครู่จะถึงที่หมายแล้วครับ";
+      } else if (dist <= 45) {
+        stage = "now";
+        phrase = `${action} ตอนนี้`;
+      } else if (dist <= 180 && dist > 110) {
+        stage = "150m";
+        phrase = `อีก 150 เมตร ${action}`;
+      } else if (dist <= 550 && dist > 420) {
+        stage = "500m";
+        phrase = `อีก 500 เมตร ${action}`;
+      }
+
+      if (!stage) return;
+      const key = `${loc}|${stage}`;
+      if (spokenStepStages.has(key)) return;
+
+      spokenStepStages.add(key);
+      speakTextTh(phrase);
+    }
+
+    function resetVoiceStages() {
+      spokenStepStages.clear();
+    }
+
+    // ---------------- ระบบนำทาง GlassDash ----------------
     function initNavMap() {
       if (navMap || typeof L === "undefined") return;
       navMap = L.map("navMap").setView(originCoord, 7);
@@ -907,15 +986,17 @@
       viaMarker = L.marker(viaCoord, { draggable: true }).addTo(navMap).bindPopup("จุดแวะพัก (ลากได้)");
       destMarker = L.marker(destCoord, { draggable: true }).addTo(navMap).bindPopup("ปลายทาง");
 
-      originMarker.on("dragend", () => { const p = originMarker.getLatLng(); originCoord = [p.lat, p.lng]; calculateRoute(false); });
+      originMarker.on("dragend", () => { const p = originMarker.getLatLng(); originCoord = [p.lat, p.lng]; resetVoiceStages(); calculateRoute(false); });
       viaMarker.on("dragend", () => {
         const p = viaMarker.getLatLng(); viaCoord = [p.lat, p.lng];
         document.getElementById("viaCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+        resetVoiceStages();
         calculateRoute(false);
       });
       destMarker.on("dragend", () => {
         const p = destMarker.getLatLng(); destCoord = [p.lat, p.lng];
         document.getElementById("destCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+        resetVoiceStages();
         calculateRoute(true);
       });
 
@@ -943,6 +1024,7 @@
       switchTab("nav", document.querySelectorAll(".nav-btn")[1]);
       initNavMap();
       if (destMarker) destMarker.setLatLng(destCoord);
+      resetVoiceStages();
       calculateRoute(true);
       return true;
     }
@@ -962,9 +1044,9 @@
       } catch (_) { alert("ค้นหาสถานที่ไม่ได้ชั่วคราว"); }
     }
 
-    function updateViaFromInput() { const p = parseLatLngText(document.getElementById("viaCoordsInput").value); if (p) { viaCoord = p; if (viaMarker) viaMarker.setLatLng(viaCoord); calculateRoute(false); } }
-    function updateDestFromInput() { const p = parseLatLngText(document.getElementById("destCoordsInput").value); if (p) { destCoord = p; if (destMarker) destMarker.setLatLng(destCoord); calculateRoute(true); } }
-    function toggleViaPin() { useVia = !useVia; if (navMap && viaMarker) useVia ? viaMarker.addTo(navMap) : navMap.removeLayer(viaMarker); calculateRoute(false); }
+    function updateViaFromInput() { const p = parseLatLngText(document.getElementById("viaCoordsInput").value); if (p) { viaCoord = p; if (viaMarker) viaMarker.setLatLng(viaCoord); resetVoiceStages(); calculateRoute(false); } }
+    function updateDestFromInput() { const p = parseLatLngText(document.getElementById("destCoordsInput").value); if (p) { destCoord = p; if (destMarker) destMarker.setLatLng(destCoord); resetVoiceStages(); calculateRoute(true); } }
+    function toggleViaPin() { useVia = !useVia; if (navMap && viaMarker) useVia ? viaMarker.addTo(navMap) : navMap.removeLayer(viaMarker); resetVoiceStages(); calculateRoute(false); }
     function toggleAutoZoom() { autoZoomEnabled = !autoZoomEnabled; document.getElementById("autoZoomBtn").textContent = `Auto-Zoom: ${autoZoomEnabled ? "ON" : "OFF"}`; }
 
     function useCurrentGpsOrigin() {
@@ -973,6 +1055,7 @@
         originCoord = [pos.coords.latitude, pos.coords.longitude];
         initNavMap();
         if (originMarker) originMarker.setLatLng(originCoord);
+        resetVoiceStages();
         calculateRoute(true);
       }, (err) => alert("ดึง GPS ไม่สำเร็จ: " + err.message), { enableHighAccuracy: true });
     }
@@ -984,9 +1067,12 @@
         watchId = null; isLiveNav = false; currentSpeedKmh = 0;
         document.getElementById("hudSpeedVal").textContent = "0";
         document.getElementById("hudGear").textContent = "P";
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         return;
       }
       isLiveNav = true;
+      resetVoiceStages();
+      speakTextTh("เริ่มนำทางครับ");
       document.getElementById("hudGear").textContent = "D";
       watchId = navigator.geolocation.watchPosition((pos) => {
         originCoord = [pos.coords.latitude, pos.coords.longitude];
@@ -1038,7 +1124,12 @@
       ).join("");
     }
 
-    function selectRoute(idx) { selectedRouteIdx = idx; renderRouteAlternatives(); drawSelectedRoute(false); }
+    function selectRoute(idx) {
+      selectedRouteIdx = idx;
+      resetVoiceStages();
+      renderRouteAlternatives();
+      drawSelectedRoute(false);
+    }
 
     function drawSelectedRoute(fitBounds) {
       const r = routeAlternatives[selectedRouteIdx];
@@ -1053,6 +1144,7 @@
         document.getElementById("turnDist").textContent = step.distance >= 1000 ? `${(step.distance / 1000).toFixed(1)} km` : `${Math.round(step.distance)} m`;
         document.getElementById("turnRoad").textContent = step.name || "มุ่งหน้าตามเส้นทาง";
         document.getElementById("turnArrow").textContent = (step.maneuver?.modifier || "").includes("left") ? "↰" : ((step.maneuver?.modifier || "").includes("right") ? "↱" : "↑");
+        if (isLiveNav) evaluateTurnVoice(step);
       }
 
       const eta = new Date(Date.now() + r.durationMin * 60000);
@@ -1209,6 +1301,11 @@
       isBleConnected = false; bleDeviceId = null;
       document.getElementById("connBadge").textContent = "WAIT OBD";
       clearTelemetry();
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
     (function checkUrlTarget() {
