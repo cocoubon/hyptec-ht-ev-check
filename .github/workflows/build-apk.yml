@@ -75,32 +75,37 @@ jobs:
           zip_path = Path("AppAssets_2026-12-23.zip")
 
           source_img = None
+          source_used = None
 
-          # 1) ลองดึงภาพความละเอียดสูงจาก ZIP ก่อน
           if zip_path.exists():
               if extract_dir.exists():
                   shutil.rmtree(extract_dir)
               with zipfile.ZipFile(zip_path, "r") as zf:
                   zf.extractall(extract_dir)
+
               candidates = [
                   extract_dir / "Android" / "play_store_512.png",
                   extract_dir / "Android" / "res" / "mipmap-xxxhdpi" / "ic_launcher.png",
+                  extract_dir / "Android" / "res" / "mipmap-xxhdpi" / "ic_launcher.png",
               ]
               for c in candidates:
                   if c.exists():
                       source_img = Image.open(c).convert("RGBA")
+                      source_used = str(c)
                       break
 
-          # 2) สำรองด้วย icon.png ที่ root ของ repo
           if source_img is None and Path("icon.png").exists():
               source_img = Image.open("icon.png").convert("RGBA")
+              source_used = "icon.png"
 
           if source_img is None:
-              raise SystemExit("No icon source found in AppAssets_2026-12-23.zip or icon.png")
+              raise SystemExit("ERROR: No icon source found in AppAssets_2026-12-23.zip or icon.png")
 
-          def make_square_icon(img: Image.Image, size: int, bg_color=(11, 25, 41, 255)) -> Image.Image:
-              # ครอบเต็มกรอบจัตุรัสแบบไม่บิดสัดส่วน แล้วเติมขอบธีมเข้มให้เต็มทุกพิกเซล
-              fitted = ImageOps.contain(img, (int(size * 0.88), int(size * 0.88)), Image.Resampling.LANCZOS)
+          print("Using icon source:", source_used, source_img.size)
+
+          def make_square_icon(img: Image.Image, size: int, bg_color=(11, 25, 41, 255), pad_ratio=0.88) -> Image.Image:
+              target_px = max(1, int(size * pad_ratio))
+              fitted = ImageOps.contain(img, (target_px, target_px), Image.Resampling.LANCZOS)
               canvas = Image.new("RGBA", (size, size), bg_color)
               x = (size - fitted.width) // 2
               y = (size - fitted.height) // 2
@@ -122,12 +127,14 @@ jobs:
               sq.save(out_dir / "ic_launcher.png", format="PNG")
               sq.save(out_dir / "ic_launcher_round.png", format="PNG")
 
-          # สร้าง Adaptive Icon (API 26+) ให้เต็มกรอบแบบมาตรฐาน Android
-          anydpi = dst_res / "mipmap-anydpi-v26"
-          anydpi.mkdir(parents=True, exist_ok=True)
+          # ลบไฟล์ foreground เก่าใน mipmap-* ที่อาจชนกับ drawable/mipmap adaptive
+          for folder in sizes:
+              fg_old = dst_res / folder / "ic_launcher_foreground.png"
+              if fg_old.exists():
+                  fg_old.unlink()
+
           values_dir = dst_res / "values"
           values_dir.mkdir(parents=True, exist_ok=True)
-
           (values_dir / "ic_launcher_background.xml").write_text(
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<resources>\n'
@@ -136,22 +143,31 @@ jobs:
               encoding="utf-8",
           )
 
-          foreground = make_square_icon(source_img, 432, bg_color=(11, 25, 41, 255))
-          foreground.save(dst_res / "mipmap-xxxhdpi" / "ic_launcher_foreground.png", format="PNG")
+          # วาง foreground ใน drawable-nodpi (หรือ mipmap-xxxhdpi) ให้ adaptive-icon อ้างอิงได้แน่นอน
+          drawable_dir = dst_res / "drawable"
+          drawable_dir.mkdir(parents=True, exist_ok=True)
+          fg_img = make_square_icon(source_img, 432, bg_color=(0, 0, 0, 0), pad_ratio=0.72)
+          fg_img.save(drawable_dir / "ic_launcher_foreground_custom.png", format="PNG")
 
+          anydpi = dst_res / "mipmap-anydpi-v26"
+          anydpi.mkdir(parents=True, exist_ok=True)
           adaptive_xml = (
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <background android:color="@color/ic_launcher_background"/>\n'
-              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@drawable/ic_launcher_foreground_custom"/>\n'
               '</adaptive-icon>\n'
           )
           (anydpi / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
           (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
 
           shutil.rmtree(extract_dir, ignore_errors=True)
-          print("Generated square + adaptive Android icons successfully.")
+          print("Icon generation complete.")
           EOF
+
+      - name: Verify generated launcher resources
+        run: |
+          ls -la android/app/src/main/res/mipmap-*/ic_launcher*.png android/app/src/main/res/mipmap-anydpi-v26/ android/app/src/main/res/drawable/ic_launcher_foreground_custom.png
 
       - name: Build Debug APK
         working-directory: android
