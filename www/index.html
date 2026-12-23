@@ -1,954 +1,544 @@
 <!DOCTYPE html>
-<html lang="th" class="dark">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>HYPTEC HT EV CHECK</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            bgBase: '#0a1218',
-            cardBg: '#0f1c24',
-            cardBorder: '#162a33',
-            accentMint: '#1de9b6',
-            accentCyan: '#00d2ff',
-            accentWarn: '#ffb300',
-            accentDanger: '#ff3d57',
-          },
-          fontFamily: {
-            sans: ['Noto Sans Thai', 'Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
   <style>
+    :root {
+      --bg: #050a12;
+      --card: #0c1626;
+      --card-2: #111f36;
+      --border: #1d3557;
+      --text: #e6f1ff;
+      --muted: #8fa6c4;
+      --accent: #10b981;
+      --cyan: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
     * {
-      -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
+
     body {
-      background-color: #0a1218;
-      background-image:
-        radial-gradient(circle at 15% 5%, rgba(29, 233, 182, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(0, 210, 255, 0.07) 0%, transparent 45%);
-      color: #e6f1f5;
-      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: radial-gradient(circle at top, #0d2238 0%, var(--bg) 60%);
+      color: var(--text);
       min-height: 100vh;
-      overflow-x: hidden;
     }
-    .glass-card {
-      background: rgba(15, 28, 36, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid #162a33;
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(5, 10, 18, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
-    .glass-card-active {
-      background: rgba(15, 28, 36, 0.92);
-      border: 1px solid rgba(29, 233, 182, 0.35);
-      box-shadow: 0 0 18px rgba(29, 233, 182, 0.08);
+
+    .app-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #ffffff;
     }
-    .cell-normal {
-      border-color: rgba(29, 233, 182, 0.25);
-      background: linear-gradient(145deg, rgba(16, 36, 44, 0.9), rgba(10, 20, 28, 0.9));
+
+    .app-credit {
+      font-size: 11px;
+      font-weight: 600;
+      color: #38bdf8;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
     }
-    .cell-min {
-      border-color: rgba(255, 179, 0, 0.75);
-      background: linear-gradient(145deg, rgba(46, 34, 10, 0.9), rgba(20, 18, 12, 0.95));
-      box-shadow: 0 0 10px rgba(255, 179, 0, 0.22);
-    }
-    .cell-max {
-      border-color: rgba(0, 210, 255, 0.75);
-      background: linear-gradient(145deg, rgba(10, 38, 52, 0.92), rgba(10, 20, 28, 0.95));
-      box-shadow: 0 0 10px rgba(0, 210, 255, 0.22);
-    }
-    .cell-danger {
-      border-color: rgba(255, 61, 87, 0.9);
-      background: linear-gradient(145deg, rgba(58, 16, 26, 0.95), rgba(24, 10, 14, 0.95));
-      box-shadow: 0 0 12px rgba(255, 61, 87, 0.35);
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #0a1218;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #1e3b47;
+
+    .badge {
+      font-size: 11px;
+      padding: 5px 10px;
       border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      white-space: nowrap;
+      font-weight: 700;
     }
-    .pulse-dot {
-      animation: pulseGlow 1.8s infinite;
+
+    .container {
+      padding: 14px;
+      max-width: 960px;
+      margin: 0 auto;
     }
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
+
+    .tab-page {
+      display: none;
+    }
+
+    .tab-page.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .temp-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .temp-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .temp-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .cells-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 6px;
+    }
+
+    .cell-item {
+      background: var(--card-2);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .cell-item.warn {
+      border-color: var(--warn);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .cell-item.danger {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .cell-id {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .cell-v {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .btn.cyan {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    canvas {
+      width: 100%;
+      height: 260px;
+      background: var(--card-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .console-log {
+      background: #03070d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      height: 240px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #93c5fd;
+      white-space: pre-wrap;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: rgba(5, 10, 18, 0.96);
+      border-top: 1px solid var(--border);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      padding: 10px 4px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .app-footer-credit {
+      text-align: center;
+      font-size: 11px;
+      color: rgba(148, 163, 184, 0.85);
+      padding: 12px 0 80px;
+      letter-spacing: 0.4px;
     }
   </style>
 </head>
-<body class="pb-24">
-  <!-- App Shell -->
-  <div class="max-w-md mx-auto w-full px-3 pt-3 sm:max-w-lg md:max-w-xl">
-    <!-- HEADER -->
-    <header class="glass-card rounded-2xl p-3 mb-3 sticky top-2 z-30">
-      <div class="flex items-center justify-between gap-2 mb-2.5">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-accentMint/20 to-accentCyan/20 border border-accentMint/40 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5 text-accentMint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-sm sm:text-base font-bold tracking-wide text-white leading-tight">
-              HYPTEC HT <span class="text-accentMint">EV CHECK</span>
-            </h1>
-            <div id="statusBadge" class="flex items-center gap-1.5 text-[11px] font-medium text-accentCyan mt-0.5">
-              <span id="statusDot" class="w-2 h-2 rounded-full bg-accentCyan pulse-dot"></span>
-              <span id="statusText">โหมดจำลองข้อมูล (Demo Mode)</span>
-            </div>
-          </div>
-        </div>
-        <button id="btnConnectBLE" onclick="connectBLE()" class="px-3 py-1.5 rounded-xl bg-accentMint/15 hover:bg-accentMint/25 border border-accentMint/50 text-accentMint text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shrink-0">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7l10 10-5 5V2l5 5L7 17" />
-          </svg>
-          <span id="bleBtnText">เชื่อมต่อ BLE</span>
-        </button>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <select id="modelSelect" onchange="handleModelChange()" class="flex-1 bg-[#0a1218] border border-cardBorder rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-accentMint/60">
-          <option value="ht620">Hyptec HT Premium 620 (83.3 kWh LFP)</option>
-          <option value="ht520">Hyptec HT Luxury 520 (70.0 kWh LFP)</option>
-          <option value="ht770">Hyptec HT Gull-Wing 770 (99.5 kWh)</option>
-        </select>
-        <button id="btnToggleMode" onclick="toggleMode()" class="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-cardBorder text-[11px] text-slate-200 font-medium whitespace-nowrap transition active:scale-95">
-          สลับโหมด: จำลอง
-        </button>
-      </div>
-    </header>
-
-    <!-- MAIN CONTENT CONTAINER -->
-    <main id="tabContent">
-      <!-- TAB 1: ภาพรวม (DASHBOARD) -->
-      <section id="tab-overview" class="space-y-3">
-        <!-- Main Battery Health Card -->
-        <div class="glass-card-active rounded-2xl p-3.5">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 class="text-xs font-semibold text-slate-300">แรงดันและสุขภาพแบตเตอรี่รวม</h2>
-              <p class="text-[11px] text-slate-400" id="modelSubtitle">แพ็กแบตเตอรี่ LFP • 96 เซลล์</p>
-            </div>
-            <div class="text-right">
-              <div class="text-[10px] text-slate-400">อัปเดตล่าสุด</div>
-              <div id="lastUpdateTime" class="text-[11px] font-mono text-accentMint">--:--:--</div>
-            </div>
-          </div>
-
-          <!-- SoC / SoH Badges -->
-          <div class="grid grid-cols-2 gap-2.5 mb-3">
-            <div class="rounded-xl bg-gradient-to-br from-accentCyan/15 to-transparent border border-accentCyan/35 p-2.5 flex items-center justify-between">
-              <div>
-                <div class="text-[11px] text-slate-300 font-medium">SoC (ระดับชาร์จ)</div>
-                <div id="valSoC" class="text-xl font-mono font-bold text-accentCyan mt-0.5">62.0%</div>
-              </div>
-              <div class="w-8 h-8 rounded-lg bg-accentCyan/15 flex items-center justify-center text-accentCyan">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              </div>
-            </div>
-
-            <div class="rounded-xl bg-gradient-to-br from-accentMint/15 to-transparent border border-accentMint/35 p-2.5 flex items-center justify-between">
-              <div>
-                <div class="text-[11px] text-slate-300 font-medium">SoH (สุขภาพแบต)</div>
-                <div id="valSoH" class="text-xl font-mono font-bold text-accentMint mt-0.5">97.0%</div>
-              </div>
-              <div class="w-8 h-8 rounded-lg bg-accentMint/15 flex items-center justify-center text-accentMint">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <!-- Voltage & Delta Stats -->
-          <div class="grid grid-cols-4 gap-1.5 bg-[#0a1218]/90 rounded-xl p-2 border border-cardBorder mb-2.5">
-            <div class="text-center">
-              <div class="text-[10px] text-slate-400">Min (V)</div>
-              <div id="statMinV" class="text-xs font-mono font-bold text-accentWarn">3.241</div>
-              <div id="statMinCell" class="text-[10px] font-mono text-accentWarn/80">#023</div>
-            </div>
-            <div class="text-center border-l border-cardBorder">
-              <div class="text-[10px] text-slate-400">Max (V)</div>
-              <div id="statMaxV" class="text-xs font-mono font-bold text-accentCyan">3.257</div>
-              <div id="statMaxCell" class="text-[10px] font-mono text-accentCyan/80">#014</div>
-            </div>
-            <div class="text-center border-l border-cardBorder">
-              <div class="text-[10px] text-slate-400">Avg (V)</div>
-              <div id="statAvgV" class="text-xs font-mono font-bold text-white">3.249</div>
-              <div class="text-[10px] text-slate-400">เฉลี่ย</div>
-            </div>
-            <div class="text-center border-l border-cardBorder">
-              <div class="text-[10px] text-slate-400">ΔV (ผลต่าง)</div>
-              <div id="statDeltaV" class="text-xs font-mono font-bold text-accentMint">16 mV</div>
-              <div id="statDeltaLabel" class="text-[10px] text-accentMint">ปกติ</div>
-            </div>
-          </div>
-
-          <!-- Pack Temp Summary -->
-          <div class="flex items-center justify-between text-[11px] bg-[#0a1218]/70 rounded-xl px-3 py-1.5 border border-cardBorder mb-3">
-            <span class="text-slate-400">อุณหภูมิแพ็กแบตเตอรี่:</span>
-            <span id="statTempRange" class="font-mono font-semibold text-slate-200">Min 34°C • Max 38°C • Avg 35.4°C</span>
-          </div>
-
-          <!-- Action Buttons -->
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="readLiveData()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-accentMint to-emerald-400 hover:brightness-110 text-[#04211b] text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-lg shadow-accentMint/15">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              อ่านค่าสดจากรถ
-            </button>
-            <button id="btnSimFault" onclick="toggleFaultSimulation()" class="py-2.5 px-3 rounded-xl bg-accentDanger/15 hover:bg-accentDanger/25 border border-accentDanger/50 text-accentDanger text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
-              </svg>
-              <span id="simFaultText">จำลองเซลล์เสื่อม</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Module Temperatures T1-T8 -->
-        <div class="glass-card rounded-2xl p-3">
-          <div class="flex items-center justify-between mb-2.5">
-            <h2 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-accentCyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" />
-              </svg>
-              อุณหภูมิโมดูลแบตเตอรี่ (T1 – T8)
-            </h2>
-            <span class="text-[10px] text-slate-400">หน่วย: °C</span>
-          </div>
-          <div id="tempGrid" class="grid grid-cols-4 gap-2">
-            <!-- Generated by JS -->
-          </div>
-        </div>
-
-        <!-- Cell Grid (#001 - #096) -->
-        <div class="glass-card rounded-2xl p-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <h2 class="text-xs font-semibold text-slate-200" id="cellGridTitle">แรงดันรายเซลล์ (#001 ถึง #096)</h2>
-            <div class="flex items-center gap-2 text-[10px] text-slate-300">
-              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-accentMint inline-block"></i>ปกติ</span>
-              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-accentWarn inline-block"></i>ต่ำสุด</span>
-              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-accentCyan inline-block"></i>สูงสุด</span>
-              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-accentDanger inline-block"></i>ผิดปกติ</span>
-            </div>
-          </div>
-          <div id="cellGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            <!-- Generated by JS -->
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 2: กราฟแรงดัน (CHART) -->
-      <section id="tab-chart" class="hidden space-y-3">
-        <div class="glass-card-active rounded-2xl p-3.5">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h2 class="text-sm font-bold text-white">กราฟเปรียบเทียบแรงดันรายเซลล์</h2>
-              <p class="text-[11px] text-slate-400">แสดงความแตกต่างระหว่าง Min / Avg / Max แบบเรียลไทม์</p>
-            </div>
-            <span id="chartDeltaBadge" class="px-2 py-1 rounded-lg bg-accentMint/15 border border-accentMint/40 text-accentMint text-xs font-mono font-bold">ΔV 16 mV</span>
-          </div>
-          <div class="w-full h-64 bg-[#0a1218] rounded-xl border border-cardBorder p-2 relative">
-            <canvas id="voltageCanvas" class="w-full h-full block"></canvas>
-          </div>
-          <div class="grid grid-cols-3 gap-2 mt-3 text-center">
-            <div class="bg-[#0a1218] border border-cardBorder rounded-xl p-2">
-              <div class="text-[10px] text-slate-400">เซลล์ต่ำสุด</div>
-              <div id="chartMinText" class="text-xs font-mono font-bold text-accentWarn mt-0.5">#023 • 3.241 V</div>
-            </div>
-            <div class="bg-[#0a1218] border border-cardBorder rounded-xl p-2">
-              <div class="text-[10px] text-slate-400">ค่าเฉลี่ยรวม</div>
-              <div id="chartAvgText" class="text-xs font-mono font-bold text-white mt-0.5">3.249 V</div>
-            </div>
-            <div class="bg-[#0a1218] border border-cardBorder rounded-xl p-2">
-              <div class="text-[10px] text-slate-400">เซลล์สูงสุด</div>
-              <div id="chartMaxText" class="text-xs font-mono font-bold text-accentCyan mt-0.5">#014 • 3.257 V</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 3: คอนโซล OBD2 (CONSOLE) -->
-      <section id="tab-console" class="hidden space-y-3">
-        <div class="glass-card rounded-2xl p-3.5">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h2 class="text-sm font-bold text-white">คอนโซล OBD2 (AT / UDS)</h2>
-              <p class="text-[11px] text-slate-400">ส่งคำสั่งทดสอบคุยกับ Vgate iCar Pro 2S (BLE)</p>
-            </div>
-            <button onclick="clearConsoleLog()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-cardBorder">
-              ล้างหน้าจอ
-            </button>
-          </div>
-
-          <!-- Quick AT/UDS Buttons -->
-          <div class="flex flex-wrap gap-1.5 mb-2.5">
-            <button onclick="sendQuickCmd('ATZ')" class="px-2.5 py-1 rounded-lg bg-[#0a1218] hover:bg-accentMint/15 border border-cardBorder text-[11px] font-mono text-accentMint">ATZ</button>
-            <button onclick="sendQuickCmd('ATE0')" class="px-2.5 py-1 rounded-lg bg-[#0a1218] hover:bg-accentMint/15 border border-cardBorder text-[11px] font-mono text-accentMint">ATE0</button>
-            <button onclick="sendQuickCmd('ATSP6')" class="px-2.5 py-1 rounded-lg bg-[#0a1218] hover:bg-accentMint/15 border border-cardBorder text-[11px] font-mono text-accentMint">ATSP6</button>
-            <button onclick="sendQuickCmd('ATSH7E4')" class="px-2.5 py-1 rounded-lg bg-[#0a1218] hover:bg-accentCyan/15 border border-cardBorder text-[11px] font-mono text-accentCyan">ATSH7E4</button>
-            <button onclick="sendQuickCmd('220101')" class="px-2.5 py-1 rounded-lg bg-[#0a1218] hover:bg-accentCyan/15 border border-cardBorder text-[11px] font-mono text-accentCyan">220101</button>
-            <button onclick="sendQuickCmd('22F190')" class="px-2.5 py-1 rounded-lg bg-[#0a1218] hover:bg-accentCyan/15 border border-cardBorder text-[11px] font-mono text-accentCyan">22F190</button>
-          </div>
-
-          <!-- Input Box -->
-          <div class="flex gap-2 mb-3">
-            <input id="consoleInput" type="text" placeholder="พิมพ์คำสั่ง เช่น ATZ หรือ 220101" class="flex-1 bg-[#0a1218] border border-cardBorder rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-accentMint/60" onkeydown="if(event.key==='Enter') sendInputCmd()" />
-            <button onclick="sendInputCmd()" class="px-4 py-2 rounded-xl bg-accentMint text-[#04211b] text-xs font-bold hover:brightness-110 active:scale-95">
-              ส่ง
-            </button>
-          </div>
-
-          <!-- Log Output -->
-          <div id="consoleLog" class="h-72 overflow-y-auto custom-scrollbar bg-[#05090d] border border-cardBorder rounded-xl p-2.5 font-mono text-[11px] space-y-1.5 leading-relaxed">
-            <div class="text-slate-500">[ระบบ] พร้อมใช้งาน • รอคำสั่ง AT/UDS หรือกดเชื่อมต่อ BLE</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: ตั้งค่า (SETTINGS) -->
-      <section id="tab-settings" class="hidden space-y-3">
-        <div class="glass-card rounded-2xl p-3.5 space-y-3.5">
-          <div>
-            <h2 class="text-sm font-bold text-white">ตั้งค่าระบบและเกณฑ์แจ้งเตือน</h2>
-            <p class="text-[11px] text-slate-400">ปรับแต่งค่าสำหรับ Vgate iCar Pro 2S และแพ็กแบตเตอรี่</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-slate-300 mb-1">เกณฑ์เตือนสีเหลือง ΔV (mV)</label>
-              <input id="settingWarnMv" type="number" value="30" min="5" max="200" class="w-full bg-[#0a1218] border border-cardBorder rounded-xl px-3 py-2 text-xs font-mono text-accentWarn focus:outline-none focus:border-accentWarn" onchange="saveSettings()" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-300 mb-1">เกณฑ์เตือนสีแดง ΔV (mV)</label>
-              <input id="settingDangerMv" type="number" value="50" min="10" max="500" class="w-full bg-[#0a1218] border border-cardBorder rounded-xl px-3 py-2 text-xs font-mono text-accentDanger focus:outline-none focus:border-accentDanger" onchange="saveSettings()" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-[11px] text-slate-300 mb-1">จำนวนเซลล์แบตเตอรี่</label>
-            <select id="settingCellCount" onchange="changeCellCount()" class="w-full bg-[#0a1218] border border-cardBorder rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-accentMint">
-              <option value="96" selected>96 เซลล์ (Hyptec HT LFP มาตรฐาน)</option>
-              <option value="104">104 เซลล์</option>
-              <option value="120">120 เซลล์</option>
-            </select>
-          </div>
-
-          <div class="pt-2 border-t border-cardBorder space-y-2">
-            <h3 class="text-xs font-semibold text-accentCyan">การตั้งค่า Bluetooth LE (Vgate iCar Pro 2S)</h3>
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Service UUID</label>
-              <input id="settingServiceUUID" type="text" value="0000fff0-0000-1000-8000-00805f9b34fb" class="w-full bg-[#0a1218] border border-cardBorder rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-accentCyan" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Write Characteristic UUID</label>
-              <input id="settingWriteUUID" type="text" value="0000fff2-0000-1000-8000-00805f9b34fb" class="w-full bg-[#0a1218] border border-cardBorder rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-accentCyan" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Notify Characteristic UUID</label>
-              <input id="settingNotifyUUID" type="text" value="0000fff1-0000-1000-8000-00805f9b34fb" class="w-full bg-[#0a1218] border border-cardBorder rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-accentCyan" />
-            </div>
-          </div>
-
-          <div class="bg-[#0a1218] border border-cardBorder rounded-xl p-2.5 text-[11px] text-slate-400 leading-relaxed">
-            <strong class="text-accentMint">หมายเหตุการใช้งาน:</strong> Web Bluetooth API ใช้งานได้ดีบน Chrome (Android / Desktop) ผ่าน HTTPS เมื่ออุปกรณ์ Vgate iCar Pro 2S มาถึง สามารถกดปุ่ม "เชื่อมต่อ BLE" เพื่อจับคู่และส่งคำสั่ง AT/UDS ได้ทันที
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Cell Detail Modal -->
-  <div id="cellModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeCellModal(event)">
-    <div class="glass-card-active rounded-2xl p-4 w-full max-w-xs" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <span id="modalCellDot" class="w-3 h-3 rounded-full bg-accentMint"></span>
-          <h3 id="modalCellTitle" class="text-base font-mono font-bold text-white">เซลล์ #001</h3>
-        </div>
-        <button onclick="document.getElementById('cellModal').classList.add('hidden'); document.getElementById('cellModal').classList.remove('flex');" class="text-slate-400 hover:text-white p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="space-y-2 text-xs">
-        <div class="flex justify-between bg-[#0a1218] p-2.5 rounded-xl border border-cardBorder">
-          <span class="text-slate-400">แรงดันไฟฟ้า (Voltage)</span>
-          <span id="modalCellV" class="font-mono font-bold text-accentMint">3.249 V</span>
-        </div>
-        <div class="flex justify-between bg-[#0a1218] p-2.5 rounded-xl border border-cardBorder">
-          <span class="text-slate-400">อุณหภูมิ (Temp)</span>
-          <span id="modalCellT" class="font-mono font-bold text-accentCyan">35 °C</span>
-        </div>
-        <div class="flex justify-between bg-[#0a1218] p-2.5 rounded-xl border border-cardBorder">
-          <span class="text-slate-400">ส่วนต่างจากค่าเฉลี่ย</span>
-          <span id="modalCellDiff" class="font-mono font-bold text-white">0 mV</span>
-        </div>
-        <div class="flex justify-between bg-[#0a1218] p-2.5 rounded-xl border border-cardBorder">
-          <span class="text-slate-400">สถานะเซลล์</span>
-          <span id="modalCellStatus" class="font-semibold text-accentMint">ปกติ</span>
-        </div>
-      </div>
+<body>
+  <header class="app-header">
+    <div>
+      <div class="app-title">HYPTEC HT EV CHECK</div>
+      <div class="app-credit">Free By COCO.Ubon</div>
     </div>
-  </div>
+    <div id="connBadge" class="badge">DEMO MODE</div>
+  </header>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-accentMint/40 text-xs font-medium text-white shadow-xl hidden transition-all"></div>
+  <main class="container">
+    <!-- หน้าภาพรวม -->
+    <section id="tab-overview" class="tab-page active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">SoC / SoH</div>
+          <div class="kpi-val"><span id="socVal">78.4</span>%</div>
+          <div class="kpi-sub">SoH: <span id="sohVal">99.2</span>%</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Delta V (ΔV)</div>
+          <div class="kpi-val"><span id="deltaVal">0.014</span> V</div>
+          <div class="kpi-sub">Min <span id="minVal">3.312</span>V / Max <span id="maxVal">3.326</span>V</div>
+        </div>
+      </div>
 
-  <!-- BOTTOM NAVIGATION BAR -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#0a1218]/95 backdrop-blur-md border-t border-cardBorder">
-    <div class="max-w-md mx-auto grid grid-cols-4 h-16 px-1">
-      <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn flex flex-col items-center justify-center gap-1 text-accentMint transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-        </svg>
-        <span class="text-[10px] font-medium">ภาพรวม</span>
-      </button>
+      <div class="card">
+        <div class="card-title">อุณหภูมิโมดูลแบตเตอรี่ (T1–T8)</div>
+        <div id="tempGrid" class="grid-4"></div>
+      </div>
 
-      <button onclick="switchTab('chart')" data-tab="chart" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-        <span class="text-[10px] font-medium">กราฟแรงดัน</span>
-      </button>
+      <div class="card">
+        <div class="btn-row">
+          <button class="btn primary" onclick="randomizeCells()">สุ่มข้อมูลจำลอง</button>
+          <button class="btn" onclick="simulateFault()">จำลองเซลล์เสื่อม</button>
+        </div>
+        <div class="card-title">แรงดันรายเซลล์ (<span id="cellCountLabel">96</span> เซลล์)</div>
+        <div id="cellsGrid" class="cells-grid"></div>
+      </div>
+    </section>
 
-      <button onclick="switchTab('console')" data-tab="console" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-        <span class="text-[10px] font-medium">คอนโซล OBD2</span>
-      </button>
+    <!-- หน้ากราฟแรงดัน -->
+    <section id="tab-chart" class="tab-page">
+      <div class="card">
+        <div class="card-title">กราฟเปรียบเทียบแรงดันรายเซลล์ (V)</div>
+        <canvas id="voltageChart" width="800" height="260"></canvas>
+      </div>
+    </section>
 
-      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        <span class="text-[10px] font-medium">ตั้งค่า</span>
-      </button>
-    </div>
+    <!-- หน้าคอนโซล OBD2 -->
+    <section id="tab-console" class="tab-page">
+      <div class="card">
+        <div class="card-title">คำสั่งด่วน OBD2 / UDS</div>
+        <div class="btn-row">
+          <button class="btn" onclick="sendCmd('ATZ')">ATZ</button>
+          <button class="btn" onclick="sendCmd('ATE0')">ATE0</button>
+          <button class="btn" onclick="sendCmd('ATSP6')">ATSP6</button>
+          <button class="btn" onclick="sendCmd('ATSH7E4')">ATSH7E4</button>
+          <button class="btn" onclick="sendCmd('220101')">220101</button>
+          <button class="btn" onclick="sendCmd('22F190')">22F190</button>
+        </div>
+        <div class="btn-row">
+          <input id="cmdInput" type="text" placeholder="พิมพ์คำสั่ง AT / PID เช่น 220101" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
+          <button class="btn cyan" onclick="sendCmd(document.getElementById('cmdInput').value)">ส่ง</button>
+        </div>
+        <div id="consoleLog" class="console-log">[Ready] Vgate iCar Pro 2S Console initialized.
+</div>
+      </div>
+    </section>
+
+    <!-- หน้าตั้งค่า -->
+    <section id="tab-settings" class="tab-page">
+      <div class="card">
+        <div class="card-title">การเชื่อมต่อ Vgate iCar Pro 2S (BLE)</div>
+        <div class="btn-row">
+          <button class="btn cyan" onclick="connectBle()">เชื่อมต่อ BLE</button>
+          <button class="btn" onclick="enableDemo()">กลับสู่ Demo Mode</button>
+        </div>
+        <div class="field">
+          <label>จำนวนเซลล์แบตเตอรี่</label>
+          <select id="cellCountSelect" onchange="setCellCount(Number(this.value))">
+            <option value="96" selected>96 เซลล์</option>
+            <option value="104">104 เซลล์</option>
+            <option value="120">120 เซลล์</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Service UUID (BLE)</label>
+          <input id="serviceUuid" type="text" value="0000fff0-0000-1000-8000-00805f9b34fb" />
+        </div>
+        <div class="field">
+          <label>Notify / Write Characteristic UUID</label>
+          <input id="charUuid" type="text" value="0000fff1-0000-1000-8000-00805f9b34fb" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="app-footer-credit">Free By COCO.Ubon</div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('overview', this)">ภาพรวม</button>
+    <button class="nav-btn" onclick="switchTab('chart', this)">กราฟ</button>
+    <button class="nav-btn" onclick="switchTab('console', this)">คอนโซล</button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">ตั้งค่า</button>
   </nav>
 
   <script>
-    // Application State
-    const state = {
-      isDemoMode: true,
-      isConnected: false,
-      faultSimulated: false,
-      cellCount: 96,
-      soc: 62.0,
-      soh: 97.0,
-      warnMv: 30,
-      dangerMv: 50,
-      cells: [],
-      temps: [34, 35, 35, 36, 35, 37, 34, 36],
-      bleDevice: null,
-      writeChar: null,
-      notifyChar: null,
-      activeTab: 'overview',
-    };
+    let cellCount = 96;
+    let voltages = [];
+    let temps = [31, 31, 32, 32, 31, 30, 31, 31];
+    let bleCharacteristic = null;
 
-    // Show toast helper (no alert())
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tab === 'chart') drawChart();
     }
 
-    // Generate realistic LFP battery cell data
-    function generateCellData(withFault = false) {
-      const baseV = 3.249;
-      const arr = [];
-      for (let i = 1; i <= state.cellCount; i++) {
-        // Small jitter around base voltage (+/- 0.008V)
-        let v = baseV + (Math.random() * 0.016 - 0.008);
-        let t = 34 + Math.floor(Math.random() * 4);
-        if (withFault) {
-          if (i === 23) {
-            v = baseV - 0.068; // Simulated weak cell
-            t = 41;
-          } else if (i === 57) {
-            v = baseV - 0.042; // Mildly low cell
-            t = 39;
-          } else if (i === 14) {
-            v = baseV + 0.025;
-            t = 38;
-          }
-        }
-        arr.push({
-          id: i,
-          v: Number(v.toFixed(3)),
-          t,
-        });
+    function randomizeCells() {
+      voltages = Array.from({ length: cellCount }, () => +(3.305 + Math.random() * 0.025).toFixed(3));
+      temps = Array.from({ length: 8 }, () => +(29 + Math.random() * 5).toFixed(1));
+      renderAll();
+    }
+
+    function simulateFault() {
+      randomizeCells();
+      if (voltages.length > 24) {
+        voltages[24] = 3.120;
       }
-      state.cells = arr;
-      state.temps = Array.from({ length: 8 }, (_, idx) => {
-        if (withFault && idx === 2) return 41;
-        return 34 + Math.floor(Math.random() * 4);
-      });
+      renderAll();
     }
 
-    // Compute stats
-    function computeStats() {
-      let minCell = state.cells[0];
-      let maxCell = state.cells[0];
-      let sumV = 0;
-
-      for (const c of state.cells) {
-        if (c.v < minCell.v) minCell = c;
-        if (c.v > maxCell.v) maxCell = c;
-        sumV += c.v;
-      }
-
-      const avgV = sumV / state.cells.length;
-      const deltaMv = Math.round((maxCell.v - minCell.v) * 1000);
-
-      const minT = Math.min(...state.temps);
-      const maxT = Math.max(...state.temps);
-      const avgT = state.temps.reduce((a, b) => a + b, 0) / state.temps.length;
-
-      return { minCell, maxCell, avgV, deltaMv, minT, maxT, avgT };
+    function setCellCount(count) {
+      cellCount = count;
+      document.getElementById('cellCountLabel').textContent = count;
+      randomizeCells();
     }
 
-    // Render Overview UI
     function renderAll() {
-      const stats = computeStats();
-      const now = new Date();
-      document.getElementById('lastUpdateTime').textContent = now.toTimeString().slice(0, 8);
-      document.getElementById('valSoC').textContent = `${state.soc.toFixed(1)}%`;
-      document.getElementById('valSoH').textContent = `${state.soh.toFixed(1)}%`;
+      const minV = Math.min(...voltages);
+      const maxV = Math.max(...voltages);
+      const deltaV = +(maxV - minV).toFixed(3);
 
-      document.getElementById('statMinV').textContent = stats.minCell.v.toFixed(3);
-      document.getElementById('statMinCell').textContent = `#${String(stats.minCell.id).padStart(3, '0')}`;
-      document.getElementById('statMaxV').textContent = stats.maxCell.v.toFixed(3);
-      document.getElementById('statMaxCell').textContent = `#${String(stats.maxCell.id).padStart(3, '0')}`;
-      document.getElementById('statAvgV').textContent = stats.avgV.toFixed(3);
+      document.getElementById('minVal').textContent = minV.toFixed(3);
+      document.getElementById('maxVal').textContent = maxV.toFixed(3);
+      document.getElementById('deltaVal').textContent = deltaV.toFixed(3);
 
-      const deltaEl = document.getElementById('statDeltaV');
-      const deltaLabel = document.getElementById('statDeltaLabel');
-      deltaEl.textContent = `${stats.deltaMv} mV`;
-      if (stats.deltaMv >= state.dangerMv) {
-        deltaEl.className = 'text-xs font-mono font-bold text-accentDanger';
-        deltaLabel.className = 'text-[10px] text-accentDanger';
-        deltaLabel.textContent = 'ผิดปกติ';
-      } else if (stats.deltaMv >= state.warnMv) {
-        deltaEl.className = 'text-xs font-mono font-bold text-accentWarn';
-        deltaLabel.className = 'text-[10px] text-accentWarn';
-        deltaLabel.textContent = 'เฝ้าระวัง';
-      } else {
-        deltaEl.className = 'text-xs font-mono font-bold text-accentMint';
-        deltaLabel.className = 'text-[10px] text-accentMint';
-        deltaLabel.textContent = 'ปกติ';
-      }
-
-      document.getElementById('statTempRange').textContent =
-        `Min ${stats.minT}°C • Max ${stats.maxT}°C • Avg ${stats.avgT.toFixed(1)}°C`;
-
-      // Render T1-T8
       const tempGrid = document.getElementById('tempGrid');
-      tempGrid.innerHTML = state.temps.map((t, idx) => {
-        let colorClass = 'border-accentMint/30 text-accentMint';
-        if (t >= 40) colorClass = 'border-accentDanger/70 text-accentDanger bg-accentDanger/10';
-        else if (t >= 37) colorClass = 'border-accentWarn/60 text-accentWarn bg-accentWarn/10';
+      tempGrid.innerHTML = temps.map((t, i) => `
+        <div class="temp-box">
+          <div class="temp-label">T${i + 1}</div>
+          <div class="temp-val">${t}°C</div>
+        </div>
+      `).join('');
+
+      const cellsGrid = document.getElementById('cellsGrid');
+      cellsGrid.innerHTML = voltages.map((v, i) => {
+        const diff = maxV - v;
+        let cls = '';
+        if (diff >= 0.12) cls = 'danger';
+        else if (diff >= 0.05) cls = 'warn';
         return `
-          <div class="rounded-xl bg-[#0a1218] border ${colorClass} p-2 text-center">
-            <div class="text-[10px] text-slate-400 font-medium">T${idx + 1}</div>
-            <div class="text-xs font-mono font-bold mt-0.5">${t}°C</div>
+          <div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V')">
+            <div class="cell-id">#${String(i + 1).padStart(3, '0')}</div>
+            <div class="cell-v">${v.toFixed(3)}V</div>
           </div>
         `;
       }).join('');
 
-      // Render Cell Grid
-      document.getElementById('cellGridTitle').textContent =
-        `แรงดันรายเซลล์ (#001 ถึง #${String(state.cellCount).padStart(3, '0')})`;
-      const cellGrid = document.getElementById('cellGrid');
-      cellGrid.innerHTML = state.cells.map(c => {
-        const diffMv = Math.round((c.v - stats.avgV) * 1000);
-        let cardCls = 'cell-normal';
-        let dotCls = 'bg-accentMint';
-        let textCls = 'text-white';
-
-        if (Math.abs(diffMv) >= state.dangerMv / 1.3 || (state.faultSimulated && c.id === 23)) {
-          cardCls = 'cell-danger';
-          dotCls = 'bg-accentDanger pulse-dot';
-          textCls = 'text-accentDanger';
-        } else if (c.id === stats.minCell.id) {
-          cardCls = 'cell-min';
-          dotCls = 'bg-accentWarn';
-          textCls = 'text-accentWarn';
-        } else if (c.id === stats.maxCell.id) {
-          cardCls = 'cell-max';
-          dotCls = 'bg-accentCyan';
-          textCls = 'text-accentCyan';
-        }
-
-        return `
-          <button onclick="openCellModal(${c.id})" class="border rounded-xl p-2 text-left transition active:scale-95 ${cardCls}">
-            <div class="flex items-center justify-between mb-0.5">
-              <span class="text-[10px] font-mono text-slate-400">#${String(c.id).padStart(3, '0')}</span>
-              <span class="w-2 h-2 rounded-full ${dotCls}"></span>
-            </div>
-            <div class="text-xs font-mono font-bold ${textCls}">${c.v.toFixed(3)} V</div>
-            <div class="text-[10px] font-mono text-slate-400 mt-0.5">${c.t}°C</div>
-          </button>
-        `;
-      }).join('');
-
-      // Update Chart tab summary
-      document.getElementById('chartDeltaBadge').textContent = `ΔV ${stats.deltaMv} mV`;
-      document.getElementById('chartMinText').textContent = `#${String(stats.minCell.id).padStart(3, '0')} • ${stats.minCell.v.toFixed(3)} V`;
-      document.getElementById('chartAvgText').textContent = `${stats.avgV.toFixed(3)} V`;
-      document.getElementById('chartMaxText').textContent = `#${String(stats.maxCell.id).padStart(3, '0')} • ${stats.maxCell.v.toFixed(3)} V`;
-
-      if (state.activeTab === 'chart') {
-        drawVoltageChart();
-      }
+      drawChart();
     }
 
-    // Draw Canvas Bar Chart
-    function drawVoltageChart() {
-      const canvas = document.getElementById('voltageCanvas');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(200, (rect.width - 16) * dpr);
-      canvas.height = Math.max(150, (rect.height - 16) * dpr);
+    function drawChart() {
+      const canvas = document.getElementById('voltageChart');
       const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-      const width = rect.width - 16;
-      const height = rect.height - 16;
-      ctx.clearRect(0, 0, width, height);
+      const minV = Math.min(...voltages, 3.0);
+      const maxV = Math.max(...voltages, 3.4);
+      const span = Math.max(maxV - minV, 0.05);
+      const barW = (w - 40) / voltages.length;
 
-      const stats = computeStats();
-      const minPlot = Math.min(stats.minCell.v - 0.01, 3.16);
-      const maxPlot = Math.max(stats.maxCell.v + 0.01, 3.29);
-      const range = maxPlot - minPlot || 0.1;
-
-      const padBottom = 18;
-      const padTop = 10;
-      const plotH = height - padBottom - padTop;
-
-      // Grid lines
-      ctx.strokeStyle = '#162a33';
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 4; i++) {
-        const y = padTop + (plotH * i) / 4;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-      }
-
-      // Average dashed line
-      const avgY = padTop + plotH - ((stats.avgV - minPlot) / range) * plotH;
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(0, avgY);
-      ctx.lineTo(width, avgY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Bars
-      const barW = Math.max(1.5, width / state.cells.length - 1);
-      state.cells.forEach((c, idx) => {
-        const x = (idx / state.cells.length) * width;
-        const barH = Math.max(2, ((c.v - minPlot) / range) * plotH);
-        const y = padTop + plotH - barH;
-        const diffMv = Math.round((c.v - stats.avgV) * 1000);
-
-        if (Math.abs(diffMv) >= state.dangerMv / 1.3 || (state.faultSimulated && c.id === 23)) {
-          ctx.fillStyle = '#ff3d57';
-        } else if (c.id === stats.minCell.id) {
-          ctx.fillStyle = '#ffb300';
-        } else if (c.id === stats.maxCell.id) {
-          ctx.fillStyle = '#00d2ff';
-        } else {
-          ctx.fillStyle = '#1de9b6';
-        }
-        ctx.fillRect(x, y, barW, barH);
+      voltages.forEach((v, idx) => {
+        const ratio = (v - minV) / span;
+        const barH = Math.max(8, ratio * (h - 40));
+        const x = 20 + idx * barW;
+        const y = h - 20 - barH;
+        ctx.fillStyle = (maxV - v) >= 0.12 ? '#ef4444' : ((maxV - v) >= 0.05 ? '#f59e0b' : '#10b981');
+        ctx.fillRect(x, y, Math.max(2, barW - 1), barH);
       });
-
-      // Axis labels
-      ctx.fillStyle = '#64748b';
-      ctx.font = '10px JetBrains Mono';
-      ctx.fillText('#001', 2, height - 4);
-      ctx.fillText(`#${String(state.cellCount).padStart(3, '0')}`, width - 28, height - 4);
     }
 
-    // Modal cell detail
-    function openCellModal(id) {
-      const cell = state.cells.find(c => c.id === id);
-      if (!cell) return;
-      const stats = computeStats();
-      const diffMv = Math.round((cell.v - stats.avgV) * 1000);
-
-      document.getElementById('modalCellTitle').textContent = `เซลล์ #${String(cell.id).padStart(3, '0')}`;
-      document.getElementById('modalCellV').textContent = `${cell.v.toFixed(3)} V`;
-      document.getElementById('modalCellT').textContent = `${cell.t} °C`;
-      document.getElementById('modalCellDiff').textContent = `${diffMv > 0 ? '+' : ''}${diffMv} mV`;
-
-      const statusEl = document.getElementById('modalCellStatus');
-      const dotEl = document.getElementById('modalCellDot');
-      if (Math.abs(diffMv) >= state.dangerMv / 1.3 || (state.faultSimulated && cell.id === 23)) {
-        statusEl.textContent = 'ผิดปกติ / แนะนำตรวจสอบ';
-        statusEl.className = 'font-semibold text-accentDanger';
-        dotEl.className = 'w-3 h-3 rounded-full bg-accentDanger';
-      } else if (cell.id === stats.minCell.id) {
-        statusEl.textContent = 'แรงดันต่ำสุดในแพ็ก';
-        statusEl.className = 'font-semibold text-accentWarn';
-        dotEl.className = 'w-3 h-3 rounded-full bg-accentWarn';
-      } else if (cell.id === stats.maxCell.id) {
-        statusEl.textContent = 'แรงดันสูงสุดในแพ็ก';
-        statusEl.className = 'font-semibold text-accentCyan';
-        dotEl.className = 'w-3 h-3 rounded-full bg-accentCyan';
-      } else {
-        statusEl.textContent = 'ปกติ';
-        statusEl.className = 'font-semibold text-accentMint';
-        dotEl.className = 'w-3 h-3 rounded-full bg-accentMint';
-      }
-
-      const modal = document.getElementById('cellModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeCellModal(e) {
-      const modal = document.getElementById('cellModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // Tab Navigation
-    function switchTab(tab) {
-      state.activeTab = tab;
-      ['overview', 'chart', 'console', 'settings'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === tab;
-        btn.classList.toggle('text-accentMint', isActive);
-        btn.classList.toggle('text-slate-400', !isActive);
-      });
-      if (tab === 'chart') {
-        setTimeout(drawVoltageChart, 50);
-      }
-    }
-
-    // Controls
-    function readLiveData() {
-      if (state.isDemoMode || !state.isConnected) {
-        generateCellData(state.faultSimulated);
-        state.soc = Math.max(10, Math.min(100, Number((state.soc + (Math.random() * 0.4 - 0.2)).toFixed(1))));
-        renderAll();
-        appendLog('RX', '62 01 01 0C B1 0C B9 ... (อัปเดตข้อมูลจำลองสำเร็จ)', 'text-accentMint');
-        showToast('อ่านค่าแบตเตอรี่สำเร็จ');
-      } else {
-        sendBLECommand('220101');
-        showToast('ส่งคำสั่งอ่านค่าสดไปยัง Vgate iCar Pro 2S แล้ว');
-      }
-    }
-
-    function toggleFaultSimulation() {
-      state.faultSimulated = !state.faultSimulated;
-      document.getElementById('simFaultText').textContent = state.faultSimulated ? 'คืนค่าปกติ' : 'จำลองเซลล์เสื่อม';
-      generateCellData(state.faultSimulated);
-      renderAll();
-      showToast(state.faultSimulated ? 'จำลองเซลล์เสื่อม (#023) แล้ว' : 'คืนค่าเซลล์ปกติแล้ว');
-    }
-
-    function toggleMode() {
-      state.isDemoMode = !state.isDemoMode;
-      const btn = document.getElementById('btnToggleMode');
-      const statusText = document.getElementById('statusText');
-      const statusDot = document.getElementById('statusDot');
-      const statusBadge = document.getElementById('statusBadge');
-
-      if (state.isDemoMode) {
-        btn.textContent = 'สลับโหมด: จำลอง';
-        statusText.textContent = 'โหมดจำลองข้อมูล (Demo Mode)';
-        statusDot.className = 'w-2 h-2 rounded-full bg-accentCyan pulse-dot';
-        statusBadge.className = 'flex items-center gap-1.5 text-[11px] font-medium text-accentCyan mt-0.5';
-      } else {
-        btn.textContent = 'สลับโหมด: อ่านจริง';
-        if (state.isConnected) {
-          statusText.textContent = 'เชื่อมต่อแล้ว • Vgate iCar Pro 2S';
-          statusDot.className = 'w-2 h-2 rounded-full bg-accentMint pulse-dot';
-          statusBadge.className = 'flex items-center gap-1.5 text-[11px] font-medium text-accentMint mt-0.5';
-        } else {
-          statusText.textContent = 'รอเชื่อมต่อ Vgate iCar Pro 2S (BLE)';
-          statusDot.className = 'w-2 h-2 rounded-full bg-accentWarn pulse-dot';
-          statusBadge.className = 'flex items-center gap-1.5 text-[11px] font-medium text-accentWarn mt-0.5';
-        }
-      }
-    }
-
-    function handleModelChange() {
-      const val = document.getElementById('modelSelect').value;
-      const sub = document.getElementById('modelSubtitle');
-      if (val === 'ht620') sub.textContent = `แพ็กแบตเตอรี่ LFP 83.3 kWh • ${state.cellCount} เซลล์`;
-      else if (val === 'ht520') sub.textContent = `แพ็กแบตเตอรี่ LFP 70.0 kWh • ${state.cellCount} เซลล์`;
-      else sub.textContent = `แพ็กแบตเตอรี่ 99.5 kWh • ${state.cellCount} เซลล์`;
-    }
-
-    function saveSettings() {
-      state.warnMv = Number(document.getElementById('settingWarnMv').value) || 30;
-      state.dangerMv = Number(document.getElementById('settingDangerMv').value) || 50;
-      renderAll();
-      showToast('บันทึกเกณฑ์แจ้งเตือนแล้ว');
-    }
-
-    function changeCellCount() {
-      state.cellCount = Number(document.getElementById('settingCellCount').value) || 96;
-      generateCellData(state.faultSimulated);
-      handleModelChange();
-      renderAll();
-      showToast(`เปลี่ยนจำนวนเซลล์เป็น ${state.cellCount} เซลล์`);
-    }
-
-    // Console Log Helpers
-    function appendLog(dir, text, colorCls = 'text-slate-200') {
+    function logMsg(msg) {
       const log = document.getElementById('consoleLog');
-      const time = new Date().toTimeString().slice(0, 8);
-      const row = document.createElement('div');
-      row.className = colorCls;
-      row.textContent = `[${time}] ${dir}: ${text}`;
-      log.appendChild(row);
+      log.textContent += `\n${msg}`;
       log.scrollTop = log.scrollHeight;
     }
 
-    function clearConsoleLog() {
-      document.getElementById('consoleLog').innerHTML = '<div class="text-slate-500">[ระบบ] ล้างหน้าจอแล้ว</div>';
-    }
-
-    function sendQuickCmd(cmd) {
-      document.getElementById('consoleInput').value = cmd;
-      sendInputCmd();
-    }
-
-    function sendInputCmd() {
-      const input = document.getElementById('consoleInput');
-      const cmd = input.value.trim().toUpperCase();
+    async function sendCmd(cmd) {
       if (!cmd) return;
-      input.value = '';
-      if (state.isConnected && state.writeChar && !state.isDemoMode) {
-        sendBLECommand(cmd);
+      logMsg(`TX > ${cmd}`);
+      if (bleCharacteristic) {
+        try {
+          const encoder = new TextEncoder();
+          await bleCharacteristic.writeValue(encoder.encode(cmd + '\r'));
+          logMsg('RX < (BLE sent)');
+        } catch (err) {
+          logMsg(`ERR: ${err.message}`);
+        }
       } else {
-        appendLog('TX', cmd, 'text-accentCyan');
-        setTimeout(() => {
-          const mockResponses = {
-            ATZ: 'ELM327 v2.3 (Vgate iCar Pro 2S)',
-            ATE0: 'OK',
-            ATSP6: 'OK',
-            ATSH7E4: 'OK',
-            '220101': '62 01 01 0C B1 0C B9 0C AD 0C B4 ... OK',
-            '22F190': '62 F1 90 48 59 50 54 45 43 48 54 36 32 30',
-          };
-          appendLog('RX', mockResponses[cmd] || 'OK (Demo)', 'text-accentMint');
-        }, 180);
+        logMsg(`RX < [DEMO] OK (${cmd})`);
       }
     }
 
-    // Web Bluetooth API Integration for Vgate iCar Pro 2S
-    async function connectBLE() {
+    async function connectBle() {
       if (!navigator.bluetooth) {
-        showToast('เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth API');
-        appendLog('ERR', 'navigator.bluetooth ไม่พร้อมใช้งาน กรุณาเปิดผ่าน Chrome บน Android/HTTPS', 'text-accentDanger');
+        logMsg('ERR: Web Bluetooth ไม่รองรับใน WebView นี้ (ต้องใช้ปลั๊กอิน Native BLE)');
         return;
       }
-
-      const serviceUUID = document.getElementById('settingServiceUUID').value.trim().toLowerCase();
-      const writeUUID = document.getElementById('settingWriteUUID').value.trim().toLowerCase();
-      const notifyUUID = document.getElementById('settingNotifyUUID').value.trim().toLowerCase();
-
       try {
-        showToast('กำลังสแกนหา Vgate iCar Pro 2S...');
+        const serviceUuid = document.getElementById('serviceUuid').value.trim();
+        const charUuid = document.getElementById('charUuid').value.trim();
         const device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
-          optionalServices: [serviceUUID],
+          optionalServices: [serviceUuid]
         });
-
-        state.bleDevice = device;
-        device.addEventListener('gattserverdisconnected', () => {
-          state.isConnected = false;
-          document.getElementById('bleBtnText').textContent = 'เชื่อมต่อ BLE';
-          toggleMode();
-          appendLog('SYS', 'การเชื่อมต่อ BLE หลุด', 'text-accentWarn');
-        });
-
         const server = await device.gatt.connect();
-        const service = await server.getPrimaryService(serviceUUID);
-        state.writeChar = await service.getCharacteristic(writeUUID);
-        state.notifyChar = await service.getCharacteristic(notifyUUID);
-
-        await state.notifyChar.startNotifications();
-        state.notifyChar.addEventListener('characteristicvaluechanged', (event) => {
-          const val = new TextDecoder().decode(event.target.value).trim();
-          if (val) appendLog('RX', val, 'text-accentMint');
-        });
-
-        state.isConnected = true;
-        state.isDemoMode = false;
-        document.getElementById('bleBtnText').textContent = 'เชื่อมต่อแล้ว';
-        document.getElementById('btnToggleMode').textContent = 'สลับโหมด: อ่านจริง';
-        document.getElementById('statusText').textContent = `เชื่อมต่อแล้ว • ${device.name || 'Vgate iCar Pro 2S'}`;
-        document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-accentMint pulse-dot';
-        document.getElementById('statusBadge').className = 'flex items-center gap-1.5 text-[11px] font-medium text-accentMint mt-0.5';
-
-        appendLog('SYS', `เชื่อมต่อกับ ${device.name || 'OBD2 BLE'} สำเร็จ`, 'text-accentMint');
-        showToast('เชื่อมต่อ Vgate iCar Pro 2S สำเร็จ');
+        const service = await server.getPrimaryService(serviceUuid);
+        bleCharacteristic = await service.getCharacteristic(charUuid);
+        const badge = document.getElementById('connBadge');
+        badge.textContent = 'BLE CONNECTED';
+        logMsg(`Connected to ${device.name || 'OBD2 BLE'}`);
       } catch (err) {
-        appendLog('ERR', err.message || 'ยกเลิกการเชื่อมต่อ BLE', 'text-accentDanger');
-        showToast('ไม่สามารถเชื่อมต่อ BLE ได้');
+        logMsg(`BLE Error: ${err.message}`);
       }
     }
 
-    async function sendBLECommand(cmd) {
-      if (!state.writeChar) return;
-      try {
-        appendLog('TX', cmd, 'text-accentCyan');
-        const data = new TextEncoder().encode(cmd + '\r');
-        await state.writeChar.writeValue(data);
-      } catch (err) {
-        appendLog('ERR', `ส่งคำสั่งไม่สำเร็จ: ${err.message}`, 'text-accentDanger');
-      }
+    function enableDemo() {
+      bleCharacteristic = null;
+      document.getElementById('connBadge').textContent = 'DEMO MODE';
+      logMsg('Switched to Demo Mode');
     }
 
-    // Resize listener for canvas chart
-    window.addEventListener('resize', () => {
-      if (state.activeTab === 'chart') drawVoltageChart();
-    });
-
-    // Init
-    generateCellData(false);
-    renderAll();
+    randomizeCells();
   </script>
 </body>
 </html>
