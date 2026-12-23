@@ -60,41 +60,47 @@ jobs:
       - name: Sync web assets to Android
         run: npx cap sync android
 
-      - name: Generate Android app icons from icon.png
+      - name: Apply prebuilt Android icons from AppAssets zip
         run: |
           python3 - <<'EOF'
           from pathlib import Path
-          import shutil, subprocess
+          import shutil, zipfile
 
-          src = Path("icon.png")
-          if not src.exists():
-              raise SystemExit("icon.png not found in repo root")
+          zip_path = Path("AppAssets_2026-12-23.zip")
+          if not zip_path.exists():
+              raise SystemExit("AppAssets_2026-12-23.zip not found in repo root")
 
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          res_root = Path("android/app/src/main/res")
+          extract_dir = Path("_app_assets_tmp")
+          if extract_dir.exists():
+              shutil.rmtree(extract_dir)
+
+          with zipfile.ZipFile(zip_path, "r") as zf:
+              zf.extractall(extract_dir)
+
+          src_res = extract_dir / "Android" / "res"
+          dst_res = Path("android/app/src/main/res")
+
+          if not src_res.exists():
+              raise SystemExit("Android/res not found inside zip")
 
           for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-              xml_path = res_root / "mipmap-anydpi-v26" / xml_name
+              xml_path = dst_res / "mipmap-anydpi-v26" / xml_name
               if xml_path.exists():
                   xml_path.unlink()
 
-          for folder, px in sizes.items():
-              out_dir = res_root / folder
-              out_dir.mkdir(parents=True, exist_ok=True)
-              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-                  target = out_dir / name
-                  if shutil.which("convert"):
-                      subprocess.run(["convert", str(src), "-resize", f"{px}x{px}!", str(target)], check=True)
-                  elif shutil.which("magick"):
-                      subprocess.run(["magick", str(src), "-resize", f"{px}x{px}!", str(target)], check=True)
-                  else:
-                      shutil.copyfile(src, target)
+          copied = 0
+          for folder in ("mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"):
+              s = src_res / folder
+              d = dst_res / folder
+              if s.exists():
+                  d.mkdir(parents=True, exist_ok=True)
+                  for f in s.iterdir():
+                      if f.is_file():
+                          shutil.copy2(f, d / f.name)
+                          copied += 1
+
+          shutil.rmtree(extract_dir, ignore_errors=True)
+          print(f"Copied {copied} Android launcher icon files.")
           EOF
 
       - name: Build Debug APK
