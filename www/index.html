@@ -57,7 +57,7 @@
       font-weight: 700;
     }
 
-    .container { padding: 14px; max-width: 980px; margin: 0 auto; }
+    .container { padding: 14px; max-width: 1060px; margin: 0 auto; }
     .tab-page { display: none; }
     .tab-page.active { display: block; }
 
@@ -74,7 +74,7 @@
     .empty-state {
       border: 1px dashed rgba(143, 166, 196, 0.35);
       border-radius: 10px;
-      padding: 14px 10px;
+      padding: 12px 10px;
       text-align: center;
       font-size: 12px;
       color: var(--muted);
@@ -227,16 +227,99 @@
       color: var(--text);
     }
 
-    /* แท็บนำทาง */
-    #navMap {
-      width: 100%;
-      height: 330px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      overflow: hidden;
+    /* GlassDash HUD Split Layout */
+    .glass-cockpit {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 10px;
       margin-bottom: 10px;
-      z-index: 1;
     }
+    @media (max-width: 820px) {
+      .glass-cockpit { grid-template-columns: 1fr; }
+    }
+    .hud-left {
+      background: #07111f;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-top-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+    .hud-speed-box { text-align: center; }
+    .hud-speed-val { font-size: 52px; font-weight: 900; line-height: 1; color: #ffffff; }
+    .hud-speed-unit { font-size: 11px; color: var(--cyan); letter-spacing: 1px; margin-top: 2px; }
+    #laneCanvas {
+      width: 100%;
+      height: 195px;
+      border-radius: 10px;
+      border: 1px solid rgba(29, 53, 87, 0.8);
+      background: #040b15;
+    }
+    .hud-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-size: 11px;
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 7px 4px;
+    }
+    .hud-right {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      min-height: 390px;
+    }
+    #navMap { width: 100%; height: 390px; z-index: 1; }
+    .turn-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      min-width: 240px;
+      max-width: 92%;
+      background: rgba(8, 17, 30, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 12px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    .turn-arrow { font-size: 24px; font-weight: 900; color: #38bdf8; }
+    .turn-dist { font-size: 18px; font-weight: 900; color: #ffffff; line-height: 1.1; }
+    .turn-road { font-size: 11px; color: #cbd5e1; }
+    .eta-pill-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      background: rgba(8, 17, 30, 0.94);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
     .nav-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -295,7 +378,7 @@
       grid-template-columns: repeat(5, 1fr);
       background: rgba(5, 10, 18, 0.96);
       border-top: 1px solid var(--border);
-      z-index: 50;
+      z-index: 60;
     }
     .nav-btn {
       padding: 11px 2px;
@@ -401,14 +484,15 @@
       </div>
     </section>
 
-    <!-- แท็บใหม่: ระบบนำทาง + คำนวณ % แบตเมื่อถึงที่หมาย -->
+    <!-- แท็บนำทาง GlassDash HUD + Real-time Arrival SoC -->
     <section id="tab-nav" class="tab-page">
       <div class="card">
-        <div class="card-title">รับพิกัดจากแอปอื่น (เช่น PugEV / Google Maps / geo:)</div>
+        <div class="card-title">ค้นหาปลายทาง / รับพิกัดจากแอปอื่น (PugEV / Google Maps / geo:)</div>
         <div class="btn-row">
-          <input id="externalTargetInput" type="text" placeholder="วางลิงก์ Google Maps, geo:lat,lon หรือ lat,lon เช่น 14.3532,100.5689" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
-          <button class="btn cyan" onclick="applyExternalTargetFromInput()">รับพิกัด</button>
-          <button class="btn" onclick="useCurrentGpsOrigin()">ใช้ GPS ปัจจุบัน</button>
+          <input id="externalTargetInput" type="text" placeholder="พิมพ์ชื่อสถานที่, วางลิงก์ Google Maps, geo:lat,lon หรือ lat,lon" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
+          <button class="btn cyan" onclick="searchPlaceDest()">ค้นหา/รับพิกัด</button>
+          <button class="btn primary" onclick="toggleLiveNavigation()">นำทางสด GPS</button>
+          <button class="btn" onclick="useCurrentGpsOrigin()">GPS ต้นทาง</button>
         </div>
         <div class="nav-grid">
           <div class="field" style="margin:0;">
@@ -421,34 +505,71 @@
           </div>
         </div>
         <div class="btn-row">
-          <button class="btn primary" onclick="calculateRoute(true)">คำนวณเส้นทางใหม่</button>
+          <button class="btn" onclick="calculateRoute(true)">คำนวณเส้นทางใหม่</button>
           <button class="btn warn" onclick="toggleViaPin()">เปิด/ซ่อนจุดแวะพัก</button>
-          <button class="btn" onclick="openInGoogleMaps()">เปิด Google Maps นำทาง</button>
+          <button class="btn" id="autoZoomBtn" onclick="toggleAutoZoom()">Auto-Zoom: ON</button>
+          <button class="btn" onclick="openInGoogleMaps()">เปิด Google Maps</button>
         </div>
         <div id="routeAlternatives" class="btn-row" style="margin-bottom:0;"></div>
       </div>
 
+      <div class="glass-cockpit">
+        <div class="hud-left">
+          <div class="hud-top-bar">
+            <span id="hudGear">D</span>
+            <span id="hudSocPill">SoC --%</span>
+          </div>
+          <div class="hud-speed-box">
+            <div id="hudSpeedVal" class="hud-speed-val">0</div>
+            <div class="hud-speed-unit">KM/H</div>
+          </div>
+          <canvas id="laneCanvas" width="280" height="195"></canvas>
+          <div class="hud-meta">
+            <div><div style="color:var(--muted);font-size:9px;">AVG Wh/km</div><div id="hudWhKm" style="font-weight:800;">165</div></div>
+            <div><div style="color:var(--muted);font-size:9px;">ARRIVAL</div><div id="hudArrivalTime" style="font-weight:800;">--:--</div></div>
+            <div><div style="color:var(--muted);font-size:9px;">REM SoC</div><div id="hudRemSoc" style="font-weight:800;color:#34d399;">--%</div></div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="turn-banner">
+            <div id="turnArrow" class="turn-arrow">↱</div>
+            <div>
+              <div id="turnDist" class="turn-dist">-- m</div>
+              <div id="turnRoad" class="turn-road">พร้อมคำนวณเส้นทาง</div>
+            </div>
+          </div>
+          <div id="navMap"></div>
+          <div class="eta-pill-bar">
+            <span id="navDistVal">-- km</span>
+            <span>•</span>
+            <span id="navTimeVal">-- min</span>
+            <span>•</span>
+            <span id="navArrivalSocVal" style="color:#34d399;">--%</span>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
-        <div id="navMap"></div>
         <div class="nav-kpi-row">
           <div class="nav-kpi">
-            <div class="lbl">ระยะทาง</div>
-            <div id="navDistVal" class="val">-- km</div>
+            <div class="lbl">ระยะทางเหลือ</div>
+            <div id="kpiDist" class="val">-- km</div>
           </div>
           <div class="nav-kpi">
-            <div class="lbl">เวลาโดยประมาณ</div>
-            <div id="navTimeVal" class="val">-- min</div>
+            <div class="lbl">เวลาถึง</div>
+            <div id="kpiTime" class="val">-- min</div>
           </div>
           <div class="nav-kpi">
-            <div class="lbl">ใช้ไฟโดยประมาณ</div>
+            <div class="lbl">พลังงานที่ใช้</div>
             <div id="navKwhVal" class="val">-- kWh</div>
           </div>
           <div class="nav-kpi">
-            <div class="lbl">% แบตเมื่อถึง</div>
-            <div id="navArrivalSocVal" class="val">--%</div>
+            <div class="lbl">% แบตเมื่อถึง (Real-time)</div>
+            <div id="kpiArrivalSoc" class="val">--%</div>
           </div>
         </div>
-        <div id="navStatusText" class="empty-state">ลากหมุดสีฟ้า (จุดแวะพัก) บนแผนที่เพื่อเปลี่ยนเส้นทาง แล้วระบบจะคำนวณ % แบตเมื่อถึงที่หมายอัตโนมัติ</div>
+        <div id="navStatusText" class="empty-state">ลากหมุดจุดแวะพักบนแผนที่เพื่อเปลี่ยนเส้นทาง — ระบบจะปรับ Zoom ตามความเร็วและคำนวณ % แบตเมื่อถึงที่หมาย</div>
       </div>
 
       <div class="card">
@@ -459,12 +580,12 @@
             <input id="packCapInput" type="number" step="0.1" value="83.3" oninput="recalcArrivalSoc()" />
           </div>
           <div class="field" style="margin:0;">
-            <label>อัตราสิ้นเปลือง (Wh/km)</label>
+            <label>อัตราสิ้นเปลืองฐาน (Wh/km)</label>
             <input id="whPerKmInput" type="number" step="1" value="165" oninput="recalcArrivalSoc()" />
           </div>
           <div class="field" style="margin:0;">
             <label>SoC เริ่มต้น (% — อัตโนมัติจาก OBD ถ้ามี)</label>
-            <input id="startSocInput" type="number" step="0.1" min="0" max="100" placeholder="รอ OBD หรือกรอกเอง" oninput="recalcArrivalSoc()" />
+            <input id="startSocInput" type="number" step="0.1" min="0" max="100" placeholder="รอ OBD หรือกรอกเอง" oninput="this.dataset.manual='1';recalcArrivalSoc();" />
           </div>
           <div class="field" style="margin:0;">
             <label>เผื่อสำรอง / แอร์ / ความเร็ว (%)</label>
@@ -555,18 +676,23 @@
     let bleCharUuid = "0000fff1-0000-1000-8000-00805f9b34fb";
     let isBleConnected = false;
 
-    // สถานะระบบนำทาง
+    // สถานะระบบนำทาง GlassDash
     let navMap = null;
     let routeLayer = null;
     let originMarker = null;
     let viaMarker = null;
     let destMarker = null;
     let useVia = true;
-    let originCoord = [15.2287, 104.8564]; // อุบลราชธานี
-    let viaCoord = [15.1186, 102.0980];    // จุดแวะพัก (ลากเปลี่ยนเส้นทางได้)
-    let destCoord = [14.3532, 100.5689];   // พระนครศรีอยุธยา
+    let autoZoomEnabled = true;
+    let originCoord = [15.2287, 104.8564];
+    let viaCoord = [15.1186, 102.0980];
+    let destCoord = [14.3532, 100.5689];
     let routeAlternatives = [];
     let selectedRouteIdx = 0;
+    let watchId = null;
+    let isLiveNav = false;
+    let currentSpeedKmh = 0;
+    let laneAnimPhase = 0;
 
     function switchTab(tab, btn) {
       document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
@@ -576,25 +702,18 @@
       if (tab === 'chart') drawChart();
       if (tab === 'nav') {
         initNavMap();
-        setTimeout(() => {
-          if (navMap) navMap.invalidateSize();
-        }, 120);
+        drawLaneHud();
+        setTimeout(() => { if (navMap) navMap.invalidateSize(); }, 120);
       }
     }
 
     function clearTelemetry() {
       telemetry = {
-        voltages: [],
-        cellTemps: [],
-        soc: null,
-        soh: null,
-        packVoltage: null,
-        vin: null,
-        v12: null,
-        motorTemp: null,
-        source: "NONE"
+        voltages: [], cellTemps: [], soc: null, soh: null,
+        packVoltage: null, vin: null, v12: null, motorTemp: null, source: "NONE"
       };
       renderTelemetry();
+      recalcArrivalSoc();
     }
 
     function applyTelemetryFromObd(payload, source = "OBD BLE") {
@@ -631,8 +750,7 @@
       const voltages = Array.from({ length: sampleCount }, () => +(3.305 + Math.random() * 0.025).toFixed(3));
       const cellTemps = voltages.map((_, i) => +(30.0 + ((i % 8) * 0.4) + Math.random() * 1.5).toFixed(1));
       applyTelemetryFromObd({
-        voltages,
-        cellTemps,
+        voltages, cellTemps,
         soc: +(45 + Math.random() * 50).toFixed(1),
         soh: +(96 + Math.random() * 3.8).toFixed(1),
         packVoltage: +(720 + Math.random() * 35).toFixed(1),
@@ -649,14 +767,9 @@
       voltages[24] = 3.120;
       cellTemps[24] = 42.5;
       applyTelemetryFromObd({
-        voltages,
-        cellTemps,
-        soc: 64.2,
-        soh: 97.1,
-        packVoltage: 724.5,
-        vin: "LW4HYPTEC620FAULT",
-        v12: 13.9,
-        motorTemp: 92
+        voltages, cellTemps,
+        soc: 64.2, soh: 97.1, packVoltage: 724.5,
+        vin: "LW4HYPTEC620FAULT", v12: 13.9, motorTemp: 92
       }, "DEMO FAULT");
     }
 
@@ -666,7 +779,6 @@
 
       document.getElementById("demoActionRow").style.display = isBleConnected ? "none" : "flex";
       document.getElementById("cellCountLabel").textContent = hasVolt ? `${voltages.length} เซลล์ (${source})` : "รอ OBD";
-
       document.getElementById("vinVal").textContent = vin || "--";
 
       if (v12 !== null) {
@@ -702,27 +814,13 @@
         cellsContainer.className = "cells-grid";
         cellsContainer.innerHTML = voltages.map((v, i) => {
           const diff = maxV - v;
-          let cls = "";
-          if (diff >= 0.12) cls = "danger";
-          else if (diff >= 0.05) cls = "warn";
-
+          let cls = diff >= 0.12 ? "danger" : (diff >= 0.05 ? "warn" : "");
           const t = cellTemps[i];
           const hasT = typeof t === "number" && !Number.isNaN(t);
-          const isOverTemp = hasT && (
-            t >= CELL_TEMP_OVER_C ||
-            (avgTemp !== null && (t - avgTemp) >= CELL_TEMP_DELTA_OVER_C)
-          );
-
+          const isOverTemp = hasT && (t >= CELL_TEMP_OVER_C || (avgTemp !== null && (t - avgTemp) >= CELL_TEMP_DELTA_OVER_C));
           if (isOverTemp) cls = "temp-over";
-
           const tempLabel = hasT ? `${t.toFixed(1)}°C` : "--°C";
-          return `
-            <div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V, Temp = ${tempLabel}')">
-              <div class="cell-id">#${String(i + 1).padStart(3, '0')}</div>
-              <div class="cell-v">${v.toFixed(3)}V</div>
-              <div class="cell-t ${isOverTemp ? "over" : ""}">${tempLabel}</div>
-            </div>
-          `;
+          return `<div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V, Temp = ${tempLabel}')"><div class="cell-id">#${String(i + 1).padStart(3, '0')}</div><div class="cell-v">${v.toFixed(3)}V</div><div class="cell-t ${isOverTemp ? "over" : ""}">${tempLabel}</div></div>`;
         }).join("");
       }
 
@@ -733,98 +831,108 @@
 
       const displayPack = packVoltage !== null ? packVoltage : (hasVolt ? voltages.reduce((a, b) => a + b, 0) : null);
       document.getElementById("dashPackVolt").textContent = displayPack !== null ? displayPack.toFixed(1) + " V" : "-- V";
-      const pctBar = soc !== null ? Math.max(0, Math.min(100, soc)) : 0;
-      document.getElementById("dashHvFill").style.width = pctBar + "%";
-
+      document.getElementById("dashHvFill").style.width = (soc !== null ? Math.max(0, Math.min(100, soc)) : 0) + "%";
+      document.getElementById("hudSocPill").textContent = soc !== null ? `SoC ${soc.toFixed(1)}%` : "SoC --%";
       drawChart();
     }
 
     function drawChart() {
       const canvas = document.getElementById("voltageChart");
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-
       const voltages = telemetry.voltages;
       if (!voltages.length) {
-        ctx.fillStyle = "#8fa6c4";
-        ctx.font = "16px sans-serif";
-        ctx.textAlign = "center";
+        ctx.fillStyle = "#8fa6c4"; ctx.font = "16px sans-serif"; ctx.textAlign = "center";
         ctx.fillText("รอข้อมูลแรงดันรายเซลล์จาก OBD2", w / 2, h / 2);
         return;
       }
-
-      const minV = Math.min(...voltages, 3.0);
-      const maxV = Math.max(...voltages, 3.4);
+      const minV = Math.min(...voltages, 3.0), maxV = Math.max(...voltages, 3.4);
       const span = Math.max(maxV - minV, 0.05);
       const barW = (w - 40) / voltages.length;
-
       voltages.forEach((v, idx) => {
-        const ratio = (v - minV) / span;
-        const barH = Math.max(8, ratio * (h - 40));
-        const x = 20 + idx * barW;
-        const y = h - 20 - barH;
+        const barH = Math.max(8, ((v - minV) / span) * (h - 40));
         ctx.fillStyle = (maxV - v) >= 0.12 ? "#ef4444" : ((maxV - v) >= 0.05 ? "#f59e0b" : "#10b981");
-        ctx.fillRect(x, y, Math.max(2, barW - 1), barH);
+        ctx.fillRect(20 + idx * barW, h - 20 - barH, Math.max(2, barW - 1), barH);
       });
     }
 
-    // ---------------- ระบบนำทาง (Map + Drag Waypoint + External Target) ----------------
+    function drawLaneHud() {
+      const canvas = document.getElementById("laneCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // ถนนจำลองมุมมอง HUD
+      ctx.fillStyle = "#0a192f";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(56,189,248,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.25, h); ctx.lineTo(w * 0.42, 24);
+      ctx.moveTo(w * 0.75, h); ctx.lineTo(w * 0.58, 24);
+      ctx.stroke();
+
+      // เส้นประกลางถนนวิ่งตามความเร็ว
+      ctx.setLineDash([12, 14]);
+      ctx.lineDashOffset = -laneAnimPhase;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, h); ctx.lineTo(w * 0.5, 24);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // รถจำลองตรงกลาง
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.roundRect(w * 0.5 - 18, h - 64, 36, 52, 8);
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(w * 0.5 - 14, h - 56, 28, 12);
+    }
+
+    setInterval(() => {
+      if (currentSpeedKmh > 1) {
+        laneAnimPhase = (laneAnimPhase + currentSpeedKmh * 0.12) % 26;
+        drawLaneHud();
+      }
+    }, 80);
+
     function initNavMap() {
       if (navMap || typeof L === "undefined") return;
       navMap = L.map("navMap").setView(originCoord, 7);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OSM"
-      }).addTo(navMap);
-
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OSM" }).addTo(navMap);
       routeLayer = L.layerGroup().addTo(navMap);
+      originMarker = L.marker(originCoord, { draggable: true }).addTo(navMap).bindPopup("ต้นทาง");
+      viaMarker = L.marker(viaCoord, { draggable: true }).addTo(navMap).bindPopup("จุดแวะพัก (ลากได้)");
+      destMarker = L.marker(destCoord, { draggable: true }).addTo(navMap).bindPopup("ปลายทาง");
 
-      originMarker = L.marker(originCoord, { draggable: true }).addTo(navMap).bindPopup("ต้นทาง (ลากได้)");
-      viaMarker = L.marker(viaCoord, { draggable: true }).addTo(navMap).bindPopup("จุดแวะพัก/เปลี่ยนเส้นทาง (ลากได้)");
-      destMarker = L.marker(destCoord, { draggable: true }).addTo(navMap).bindPopup("ปลายทาง (ลากได้)");
-
-      originMarker.on("dragend", () => {
-        const p = originMarker.getLatLng();
-        originCoord = [p.lat, p.lng];
-        calculateRoute(false);
-      });
+      originMarker.on("dragend", () => { const p = originMarker.getLatLng(); originCoord = [p.lat, p.lng]; calculateRoute(false); });
       viaMarker.on("dragend", () => {
-        const p = viaMarker.getLatLng();
-        viaCoord = [p.lat, p.lng];
+        const p = viaMarker.getLatLng(); viaCoord = [p.lat, p.lng];
         document.getElementById("viaCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
         calculateRoute(false);
       });
       destMarker.on("dragend", () => {
-        const p = destMarker.getLatLng();
-        destCoord = [p.lat, p.lng];
+        const p = destMarker.getLatLng(); destCoord = [p.lat, p.lng];
         document.getElementById("destCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-        calculateRoute(false);
+        calculateRoute(true);
       });
 
+      drawLaneHud();
       calculateRoute(true);
     }
 
     function parseLatLngText(raw) {
       if (!raw) return null;
       const str = String(raw).trim();
-      const geoMatch = str.match(/geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
-      if (geoMatch) return [parseFloat(geoMatch[1]), parseFloat(geoMatch[2])];
-
-      const qMatch = str.match(/[?&@](?:q|query|destination|daddr|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i);
-      if (qMatch) return [parseFloat(qMatch[1]), parseFloat(qMatch[2])];
-
-      const atMatch = str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
-      if (atMatch) return [parseFloat(atMatch[1]), parseFloat(atMatch[2])];
-
-      const plainMatch = str.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
-      if (plainMatch) {
-        const lat = parseFloat(plainMatch[1]);
-        const lon = parseFloat(plainMatch[2]);
-        if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return [lat, lon];
-      }
-      return null;
+      const m = str.match(/geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i)
+        || str.match(/[?&@](?:q|query|destination|daddr|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i)
+        || str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/)
+        || str.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+      if (!m) return null;
+      const lat = parseFloat(m[1]), lon = parseFloat(m[2]);
+      return (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) ? [lat, lon] : null;
     }
 
     function handleIncomingNavTarget(rawTarget) {
@@ -832,8 +940,7 @@
       if (!parsed) return false;
       destCoord = parsed;
       document.getElementById("destCoordsInput").value = `${parsed[0].toFixed(4)},${parsed[1].toFixed(4)}`;
-      const navBtn = document.querySelectorAll(".nav-btn")[1];
-      switchTab("nav", navBtn);
+      switchTab("nav", document.querySelectorAll(".nav-btn")[1]);
       initNavMap();
       if (destMarker) destMarker.setLatLng(destCoord);
       calculateRoute(true);
@@ -841,305 +948,217 @@
     }
     window.handleIncomingNavTarget = handleIncomingNavTarget;
 
-    function applyExternalTargetFromInput() {
-      const raw = document.getElementById("externalTargetInput").value;
-      if (!handleIncomingNavTarget(raw)) {
-        alert("ไม่พบรูปแบบพิกัดหรือลิงก์ที่ถูกต้อง (เช่น 14.3532,100.5689 หรือ geo:14.3532,100.5689)");
-      }
+    async function searchPlaceDest() {
+      const q = document.getElementById("externalTargetInput").value.trim();
+      if (!q) return;
+      if (handleIncomingNavTarget(q)) return;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        const list = await res.json();
+        if (Array.isArray(list) && list.length) {
+          handleIncomingNavTarget(`${list[0].lat},${list[0].lon}`);
+          document.getElementById("navStatusText").textContent = `ปลายทาง: ${list[0].display_name}`;
+        } else alert("ไม่พบสถานที่ ลองวางพิกัด lat,lon หรือลิงก์แผนที่แทน");
+      } catch (_) { alert("ค้นหาสถานที่ไม่ได้ชั่วคราว"); }
     }
 
-    function updateViaFromInput() {
-      const p = parseLatLngText(document.getElementById("viaCoordsInput").value);
-      if (!p) return;
-      viaCoord = p;
-      if (viaMarker) viaMarker.setLatLng(viaCoord);
-      calculateRoute(false);
-    }
-
-    function updateDestFromInput() {
-      const p = parseLatLngText(document.getElementById("destCoordsInput").value);
-      if (!p) return;
-      destCoord = p;
-      if (destMarker) destMarker.setLatLng(destCoord);
-      calculateRoute(true);
-    }
-
-    function toggleViaPin() {
-      useVia = !useVia;
-      if (navMap && viaMarker) {
-        if (useVia) viaMarker.addTo(navMap);
-        else navMap.removeLayer(viaMarker);
-      }
-      calculateRoute(false);
-    }
+    function updateViaFromInput() { const p = parseLatLngText(document.getElementById("viaCoordsInput").value); if (p) { viaCoord = p; if (viaMarker) viaMarker.setLatLng(viaCoord); calculateRoute(false); } }
+    function updateDestFromInput() { const p = parseLatLngText(document.getElementById("destCoordsInput").value); if (p) { destCoord = p; if (destMarker) destMarker.setLatLng(destCoord); calculateRoute(true); } }
+    function toggleViaPin() { useVia = !useVia; if (navMap && viaMarker) useVia ? viaMarker.addTo(navMap) : navMap.removeLayer(viaMarker); calculateRoute(false); }
+    function toggleAutoZoom() { autoZoomEnabled = !autoZoomEnabled; document.getElementById("autoZoomBtn").textContent = `Auto-Zoom: ${autoZoomEnabled ? "ON" : "OFF"}`; }
 
     function useCurrentGpsOrigin() {
-      if (!navigator.geolocation) {
-        alert("อุปกรณ์ไม่รองรับ Geolocation");
+      if (!navigator.geolocation) return alert("ไม่รองรับ GPS");
+      navigator.geolocation.getCurrentPosition((pos) => {
+        originCoord = [pos.coords.latitude, pos.coords.longitude];
+        initNavMap();
+        if (originMarker) originMarker.setLatLng(originCoord);
+        calculateRoute(true);
+      }, (err) => alert("ดึง GPS ไม่สำเร็จ: " + err.message), { enableHighAccuracy: true });
+    }
+
+    function toggleLiveNavigation() {
+      if (!navigator.geolocation) return alert("ไม่รองรับ GPS");
+      if (isLiveNav) {
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        watchId = null; isLiveNav = false; currentSpeedKmh = 0;
+        document.getElementById("hudSpeedVal").textContent = "0";
+        document.getElementById("hudGear").textContent = "P";
         return;
       }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          originCoord = [pos.coords.latitude, pos.coords.longitude];
-          initNavMap();
-          if (originMarker) originMarker.setLatLng(originCoord);
-          calculateRoute(true);
-        },
-        (err) => alert("ดึง GPS ไม่สำเร็จ: " + err.message),
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
+      isLiveNav = true;
+      document.getElementById("hudGear").textContent = "D";
+      watchId = navigator.geolocation.watchPosition((pos) => {
+        originCoord = [pos.coords.latitude, pos.coords.longitude];
+        currentSpeedKmh = (typeof pos.coords.speed === "number" && pos.coords.speed > 0) ? pos.coords.speed * 3.6 : currentSpeedKmh;
+        document.getElementById("hudSpeedVal").textContent = Math.round(currentSpeedKmh);
+        initNavMap();
+        if (originMarker) originMarker.setLatLng(originCoord);
+        if (navMap && autoZoomEnabled) {
+          const targetZoom = currentSpeedKmh >= 90 ? 13 : (currentSpeedKmh >= 45 ? 15 : 16);
+          navMap.setView(originCoord, targetZoom, { animate: true });
+        }
+        calculateRoute(false);
+      }, (err) => { document.getElementById("navStatusText").textContent = "GPS คลาดเคลื่อน: " + err.message; }, { enableHighAccuracy: true, maximumAge: 1500 });
     }
 
     function haversineKm(a, b) {
-      const R = 6371;
-      const dLat = (b[0] - a[0]) * Math.PI / 180;
-      const dLon = (b[1] - a[1]) * Math.PI / 180;
-      const lat1 = a[0] * Math.PI / 180;
-      const lat2 = b[0] * Math.PI / 180;
-      const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      const R = 6371, dLat = (b[0] - a[0]) * Math.PI / 180, dLon = (b[1] - a[1]) * Math.PI / 180;
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
       return 2 * R * Math.asin(Math.sqrt(x));
     }
 
     async function calculateRoute(fitBounds = false) {
       initNavMap();
       const pts = useVia ? [originCoord, viaCoord, destCoord] : [originCoord, destCoord];
-      const coordStr = pts.map(p => `${p[1]},${p[0]}`).join(";");
-      const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&alternatives=true`;
-
+      const url = `https://router.project-osrm.org/route/v1/driving/${pts.map(p => `${p[1]},${p[0]}`).join(";")}?overview=full&geometries=geojson&steps=true&alternatives=true`;
       try {
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.code === "Ok" && Array.isArray(data.routes) && data.routes.length) {
+        const data = await (await fetch(url)).json();
+        if (data.code === "Ok" && data.routes?.length) {
           routeAlternatives = data.routes.map((r, i) => ({
             label: i === 0 ? "เส้นทางหลัก" : `ทางเลือก ${i + 1}`,
             distanceKm: r.distance / 1000,
             durationMin: r.duration / 60,
-            coords: r.geometry.coordinates.map(c => [c[1], c[0]])
+            coords: r.geometry.coordinates.map(c => [c[1], c[0]]),
+            steps: (r.legs || []).flatMap(l => l.steps || [])
           }));
-        } else {
-          throw new Error("OSRM no route");
-        }
+        } else throw new Error();
       } catch (_) {
-        const d1 = useVia ? haversineKm(originCoord, viaCoord) + haversineKm(viaCoord, destCoord) : haversineKm(originCoord, destCoord);
-        routeAlternatives = [{
-          label: "เส้นทางตรง (สำรอง)",
-          distanceKm: d1 * 1.22,
-          durationMin: (d1 * 1.22 / 85) * 60,
-          coords: pts
-        }];
+        const d = (useVia ? haversineKm(originCoord, viaCoord) + haversineKm(viaCoord, destCoord) : haversineKm(originCoord, destCoord)) * 1.22;
+        routeAlternatives = [{ label: "เส้นทางตรง (สำรอง)", distanceKm: d, durationMin: (d / 85) * 60, coords: pts, steps: [] }];
       }
-
       selectedRouteIdx = 0;
       renderRouteAlternatives();
       drawSelectedRoute(fitBounds);
     }
 
     function renderRouteAlternatives() {
-      const box = document.getElementById("routeAlternatives");
-      box.innerHTML = routeAlternatives.map((r, i) => `
-        <button class="route-pill ${i === selectedRouteIdx ? "active" : ""}" onclick="selectRoute(${i})">
-          ${r.label} (${r.distanceKm.toFixed(1)} km)
-        </button>
-      `).join("");
+      document.getElementById("routeAlternatives").innerHTML = routeAlternatives.map((r, i) =>
+        `<button class="route-pill ${i === selectedRouteIdx ? "active" : ""}" onclick="selectRoute(${i})">${r.label} (${r.distanceKm.toFixed(1)} km)</button>`
+      ).join("");
     }
 
-    function selectRoute(idx) {
-      selectedRouteIdx = idx;
-      renderRouteAlternatives();
-      drawSelectedRoute(false);
-    }
+    function selectRoute(idx) { selectedRouteIdx = idx; renderRouteAlternatives(); drawSelectedRoute(false); }
 
     function drawSelectedRoute(fitBounds) {
       const r = routeAlternatives[selectedRouteIdx];
       if (!r || !routeLayer) return;
       routeLayer.clearLayers();
-
-      routeAlternatives.forEach((alt, i) => {
-        if (i === selectedRouteIdx) return;
-        L.polyline(alt.coords, { color: "#64748b", weight: 4, opacity: 0.55, dashArray: "6 6" }).addTo(routeLayer);
-      });
-
+      routeAlternatives.forEach((alt, i) => { if (i !== selectedRouteIdx) L.polyline(alt.coords, { color: "#64748b", weight: 4, opacity: 0.55, dashArray: "6 6" }).addTo(routeLayer); });
       const line = L.polyline(r.coords, { color: "#22d3ee", weight: 6, opacity: 0.95 }).addTo(routeLayer);
-      if (fitBounds && navMap) {
-        navMap.fitBounds(line.getBounds(), { padding: [24, 24] });
+      if (fitBounds && navMap && !autoZoomEnabled) navMap.fitBounds(line.getBounds(), { padding: [24, 24] });
+
+      const step = (r.steps || []).find(s => (s.distance || 0) > 25);
+      if (step) {
+        document.getElementById("turnDist").textContent = step.distance >= 1000 ? `${(step.distance / 1000).toFixed(1)} km` : `${Math.round(step.distance)} m`;
+        document.getElementById("turnRoad").textContent = step.name || "มุ่งหน้าตามเส้นทาง";
+        document.getElementById("turnArrow").textContent = (step.maneuver?.modifier || "").includes("left") ? "↰" : ((step.maneuver?.modifier || "").includes("right") ? "↱" : "↑");
       }
 
+      const eta = new Date(Date.now() + r.durationMin * 60000);
+      document.getElementById("hudArrivalTime").textContent = eta.toTimeString().slice(0, 5);
       document.getElementById("navDistVal").textContent = r.distanceKm.toFixed(1) + " km";
       document.getElementById("navTimeVal").textContent = Math.round(r.durationMin) + " min";
+      document.getElementById("kpiDist").textContent = r.distanceKm.toFixed(1) + " km";
+      document.getElementById("kpiTime").textContent = Math.round(r.durationMin) + " min";
       recalcArrivalSoc();
     }
 
     function recalcArrivalSoc() {
       const r = routeAlternatives[selectedRouteIdx];
+      if (!r) return;
       const cap = parseFloat(document.getElementById("packCapInput")?.value || "83.3");
-      const whPerKm = parseFloat(document.getElementById("whPerKmInput")?.value || "165");
+      const baseWh = parseFloat(document.getElementById("whPerKmInput")?.value || "165");
       const reservePct = parseFloat(document.getElementById("reservePctInput")?.value || "3");
       const rawStart = document.getElementById("startSocInput")?.value;
       const startSoc = rawStart !== "" && rawStart !== undefined ? parseFloat(rawStart) : telemetry.soc;
 
-      const kwhEl = document.getElementById("navKwhVal");
-      const socEl = document.getElementById("navArrivalSocVal");
+      const speedFactor = currentSpeedKmh > 100 ? 1.18 : (currentSpeedKmh > 80 ? 1.08 : 1.0);
+      const effWhKm = baseWh * speedFactor;
+      document.getElementById("hudWhKm").textContent = Math.round(effWhKm);
+
+      const usedKwh = (r.distanceKm * effWhKm) / 1000;
+      document.getElementById("navKwhVal").textContent = usedKwh.toFixed(1) + " kWh";
+
+      const arrEl = document.getElementById("navArrivalSocVal");
+      const kpiEl = document.getElementById("kpiArrivalSoc");
+      const hudRemEl = document.getElementById("hudRemSoc");
       const statusEl = document.getElementById("navStatusText");
 
-      if (!r) return;
-      const usedKwh = (r.distanceKm * whPerKm) / 1000;
-      kwhEl.textContent = usedKwh.toFixed(1) + " kWh";
-
       if (typeof startSoc !== "number" || Number.isNaN(startSoc) || cap <= 0) {
-        socEl.textContent = "--%";
-        socEl.className = "val";
-        statusEl.textContent = "รอค่า SoC จาก OBD2 หรือกรอก % แบตเริ่มต้นเพื่อคำนวณ % คงเหลือเมื่อถึงที่หมาย";
+        arrEl.textContent = "--%"; kpiEl.textContent = "--%"; hudRemEl.textContent = "--%";
+        statusEl.textContent = "รอ SoC จาก OBD2 หรือกรอก % แบตเริ่มต้นเพื่อคำนวณ % คงเหลือเมื่อถึงที่หมาย";
         return;
       }
 
-      const usedPct = (usedKwh / cap) * 100;
-      const arrivalSoc = +(startSoc - usedPct - reservePct).toFixed(1);
-      socEl.textContent = arrivalSoc + "%";
-
-      if (arrivalSoc >= 20) {
-        socEl.className = "val good";
-        statusEl.textContent = `ถึงที่หมายอย่างสบาย (ใช้ไฟ ~${usedPct.toFixed(1)}% + สำรอง ${reservePct}%)`;
-      } else if (arrivalSoc >= 5) {
-        socEl.className = "val warn";
-        statusEl.textContent = `แบตเหลือน้อยเมื่อถึง — แนะนำลากจุดแวะพักสีฟ้าเพื่อแวะชาร์จ`;
-      } else {
-        socEl.className = "val bad";
-        statusEl.textContent = `ไม่น่าพอถึงที่หมาย! กรุณาลากจุดแวะพักเพื่อเพิ่มจุดชาร์จระหว่างทาง`;
-      }
+      const arrivalSoc = +(startSoc - (usedKwh / cap) * 100 - reservePct).toFixed(1);
+      arrEl.textContent = arrivalSoc + "%";
+      kpiEl.textContent = arrivalSoc + "%";
+      hudRemEl.textContent = arrivalSoc + "%";
+      kpiEl.className = "val " + (arrivalSoc >= 20 ? "good" : (arrivalSoc >= 5 ? "warn" : "bad"));
+      statusEl.textContent = arrivalSoc >= 20
+        ? `ถึงที่หมายสบาย (ใช้ไฟ ~${usedKwh.toFixed(1)} kWh ที่ ${Math.round(effWhKm)} Wh/km)`
+        : `แบตเหลือน้อย/ไม่พอถึงที่หมาย — แนะนำลากจุดแวะพักเพื่อแวะชาร์จ`;
     }
 
     function openInGoogleMaps() {
       const wp = useVia ? `&waypoints=${viaCoord[0]},${viaCoord[1]}` : "";
-      const url = `https://www.google.com/maps/dir/?api=1&origin=${originCoord[0]},${originCoord[1]}&destination=${destCoord[0]},${destCoord[1]}${wp}&travelmode=driving`;
-      window.open(url, "_blank");
+      window.open(`https://www.google.com/maps/dir/?api=1&origin=${originCoord[0]},${originCoord[1]}&destination=${destCoord[0]},${destCoord[1]}${wp}&travelmode=driving`, "_blank");
     }
 
-    // ---------------- BLE & ELM327 Parser ----------------
-    function logMsg(msg) {
-      const log = document.getElementById("consoleLog");
-      log.textContent += `\n${msg}`;
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function setBleStatus(text, isError = false) {
-      const box = document.getElementById("bleStatusBox");
-      if (box) {
-        box.textContent = "สถานะ: " + text;
-        box.style.color = isError ? "#f87171" : "#34d399";
-      }
-      logMsg((isError ? "ERR: " : "INFO: ") + text);
-    }
-
-    function getNativeBlePlugin() {
-      const cap = window.Capacitor;
-      if (cap && cap.Plugins && cap.Plugins.BluetoothLe) return cap.Plugins.BluetoothLe;
-      return null;
-    }
-
-    function stringToHex(str) {
-      return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    function dataViewToText(value) {
-      if (!value) return "";
-      const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-      return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    }
+    function logMsg(msg) { const log = document.getElementById("consoleLog"); log.textContent += `\n${msg}`; log.scrollTop = log.scrollHeight; }
+    function setBleStatus(text, isError = false) { const box = document.getElementById("bleStatusBox"); if (box) { box.textContent = "สถานะ: " + text; box.style.color = isError ? "#f87171" : "#34d399"; } logMsg((isError ? "ERR: " : "INFO: ") + text); }
+    function getNativeBlePlugin() { return window.Capacitor?.Plugins?.BluetoothLe || null; }
+    function stringToHex(str) { return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, "0")).join(""); }
+    function dataViewToText(value) { return value ? new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)) : ""; }
 
     function extractPayloadBytes(rawLine) {
       const upper = rawLine.toUpperCase();
-      if (/^(OK|NO DATA|ERROR|STOPPED|SEARCHING|\?|BUS INIT|UNABLE TO CONNECT)/.test(upper)) {
-        return { kind: "status", text: rawLine };
-      }
-
-      const lines = upper.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const bytes = [];
-      let canHeader = null;
-
-      for (const line of lines) {
+      if (/^(OK|NO DATA|ERROR|STOPPED|SEARCHING|\?|BUS INIT|UNABLE TO CONNECT)/.test(upper)) return { kind: "status", text: rawLine };
+      const bytes = []; let canHeader = null;
+      for (const line of upper.split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
         const isoMatch = line.match(/^(?:([0-9A-F]{3})\s+)?([0-9A-F]):\s*(.+)$/);
         let hexPart = line;
-
-        if (isoMatch) {
-          if (isoMatch[1]) canHeader = isoMatch[1];
-          hexPart = isoMatch[3];
-        } else {
+        if (isoMatch) { if (isoMatch[1]) canHeader = isoMatch[1]; hexPart = isoMatch[3]; }
+        else {
           const tokens = line.split(/\s+/);
           if (tokens.length > 1 && /^[0-9A-F]{3}$/.test(tokens[0])) {
-            canHeader = tokens[0];
-            tokens.shift();
+            canHeader = tokens.shift();
             if (/^[01][0-9A-F]$/.test(tokens[0])) {
-              const pci = parseInt(tokens[0], 16);
-              const frameType = pci >> 4;
-              if (frameType === 0) tokens.shift();
-              else if (frameType === 1 && tokens.length >= 2) tokens.splice(0, 2);
-              else if (frameType === 2) tokens.shift();
-              else if (frameType === 3) return { kind: "flow_control", header: canHeader };
+              const t = parseInt(tokens[0], 16) >> 4;
+              if (t === 0) tokens.shift();
+              else if (t === 1 && tokens.length >= 2) tokens.splice(0, 2);
+              else if (t === 2) tokens.shift();
+              else if (t === 3) return { kind: "flow_control", header: canHeader };
             }
             hexPart = tokens.join(" ");
           }
         }
-
         const cleanHex = hexPart.replace(/[^0-9A-F]/g, "");
-        for (let i = 0; i + 1 < cleanHex.length; i += 2) {
-          bytes.push(parseInt(cleanHex.slice(i, i + 2), 16));
-        }
+        for (let i = 0; i + 1 < cleanHex.length; i += 2) bytes.push(parseInt(cleanHex.slice(i, i + 2), 16));
       }
-
       return { kind: "data", header: canHeader, bytes };
     }
 
-    function bytesToAscii(bytes) {
-      return bytes.filter(b => b >= 0x20 && b <= 0x7E).map(b => String.fromCharCode(b)).join("").trim();
-    }
+    function bytesToAscii(bytes) { return bytes.filter(b => b >= 0x20 && b <= 0x7E).map(b => String.fromCharCode(b)).join("").trim(); }
 
     function parseElm327Frame(rawLine) {
       const parsed = extractPayloadBytes(rawLine);
       if (parsed.kind !== "data" || parsed.bytes.length < 2) return null;
-
       const b = parsed.bytes;
       if (b[0] === 0x62 && b.length >= 3) {
         const did = ((b[1] << 8) | b[2]).toString(16).toUpperCase().padStart(4, "0");
         const payload = b.slice(3);
-
-        if (did === "F190") {
-          const vin = bytesToAscii(payload);
-          if (vin.length >= 10) {
-            logMsg("VIN < " + vin);
-            applyTelemetryFromObd({ vin }, `OBD ${parsed.header || "VIN"}`);
-          }
-          return { did, vin };
-        }
-
+        if (did === "F190") { const vin = bytesToAscii(payload); if (vin.length >= 10) applyTelemetryFromObd({ vin }, "OBD VIN"); return { did, vin }; }
         if (did === "0101" && payload.length >= 10) {
-          const soc = payload[0] * 0.5;
-          const soh = payload[1] <= 100 ? payload[1] : payload[1] * 0.5;
-          const packVoltage = ((payload[2] << 8) | payload[3]) * 0.1;
-
+          const soc = payload[0] * 0.5, soh = payload[1] <= 100 ? payload[1] : payload[1] * 0.5, packVoltage = ((payload[2] << 8) | payload[3]) * 0.1;
           const temps = [];
-          const tempStart = 4;
-          const tempCount = Math.min(8, Math.max(0, payload.length - tempStart));
-          for (let i = 0; i < tempCount; i++) {
-            const t = payload[tempStart + i] - 40;
-            if (t >= -40 && t <= 120) temps.push(t);
-          }
-
+          for (let i = 4; i < Math.min(12, payload.length); i++) { const t = payload[i] - 40; if (t >= -40 && t <= 120) temps.push(t); }
           const voltages = [];
-          const cellStart = tempStart + tempCount;
-          for (let i = cellStart; i + 1 < payload.length; i += 2) {
-            const mv = (payload[i] << 8) | payload[i + 1];
-            const v = mv / 1000;
-            if (v >= 2.0 && v <= 4.6) voltages.push(+v.toFixed(3));
-          }
-
-          const patch = {
-            soc: Number.isFinite(soc) ? +soc.toFixed(1) : undefined,
-            soh: Number.isFinite(soh) ? +soh.toFixed(1) : undefined,
-            packVoltage: packVoltage > 100 ? +packVoltage.toFixed(1) : undefined,
-          };
+          for (let i = 12; i + 1 < payload.length; i += 2) { const v = ((payload[i] << 8) | payload[i + 1]) / 1000; if (v >= 2.0 && v <= 4.6) voltages.push(+v.toFixed(3)); }
+          const patch = { soc: +soc.toFixed(1), soh: +soh.toFixed(1), packVoltage: packVoltage > 100 ? +packVoltage.toFixed(1) : undefined };
           if (temps.length) patch.temps = temps;
           if (voltages.length) patch.voltages = voltages;
-
           applyTelemetryFromObd(patch, `OBD ${parsed.header || "DID 0101"}`);
           return patch;
         }
@@ -1151,104 +1170,50 @@
       rxBuffer += chunk;
       const segments = rxBuffer.split(">");
       rxBuffer = segments.pop() || "";
-
-      for (const seg of segments) {
-        const frame = seg.trim();
-        if (!frame) continue;
-        logMsg("RX < " + frame.replace(/\r?\n+/g, " | "));
-        parseElm327Frame(frame);
-      }
+      for (const seg of segments) { const frame = seg.trim(); if (!frame) continue; logMsg("RX < " + frame.replace(/\r?\n+/g, " | ")); parseElm327Frame(frame); }
     }
 
     async function connectBle() {
       bleServiceUuid = (document.getElementById("serviceUuid")?.value || bleServiceUuid).trim();
       bleCharUuid = (document.getElementById("charUuid")?.value || bleCharUuid).trim();
-
       const BleClient = getNativeBlePlugin();
-      if (!BleClient) {
-        const msg = "ไม่พบปลั๊กอิน Native BluetoothLe (ต้อง Build APK ใหม่หลังแก้ package.json)";
-        alert(msg);
-        setBleStatus(msg, true);
-        return;
-      }
-
+      if (!BleClient) return alert("ไม่พบปลั๊กอิน Native BluetoothLe");
       try {
         setBleStatus("กำลังขอสิทธิ์และเปิด Bluetooth...");
         await BleClient.initialize({ androidNeverForLocation: true });
-
-        setBleStatus("กำลังสแกนหาอุปกรณ์ OBD2...");
-        const device = await BleClient.requestDevice({
-          optionalServices: [bleServiceUuid],
-          allowDuplicates: false,
-        });
-
+        const device = await BleClient.requestDevice({ optionalServices: [bleServiceUuid], allowDuplicates: false });
         bleDeviceId = device.deviceId;
-        setBleStatus("กำลังเชื่อมต่อ " + (device.name || bleDeviceId) + "...");
-
-        await BleClient.connect(bleDeviceId, () => {
-          isBleConnected = false;
-          bleDeviceId = null;
-          document.getElementById("connBadge").textContent = "DISCONNECTED";
-          renderTelemetry();
-          setBleStatus("อุปกรณ์หลุดการเชื่อมต่อ", true);
-        });
-
-        await BleClient.startNotifications(bleDeviceId, bleServiceUuid, bleCharUuid, (value) => {
-          handleObdStreamChunk(dataViewToText(value));
-        });
-
+        await BleClient.connect(bleDeviceId, () => { isBleConnected = false; bleDeviceId = null; document.getElementById("connBadge").textContent = "DISCONNECTED"; renderTelemetry(); });
+        await BleClient.startNotifications(bleDeviceId, bleServiceUuid, bleCharUuid, (v) => handleObdStreamChunk(dataViewToText(v)));
         isBleConnected = true;
         document.getElementById("connBadge").textContent = "BLE CONNECTED";
         renderTelemetry();
         setBleStatus("เชื่อมต่อสำเร็จ: " + (device.name || bleDeviceId));
         await sendCmd("ATZ");
-      } catch (err) {
-        const errMsg = err?.message || String(err);
-        alert("เชื่อมต่อ BLE ไม่สำเร็จ: " + errMsg);
-        setBleStatus(errMsg, true);
-      }
+      } catch (err) { setBleStatus(err?.message || String(err), true); }
     }
 
     async function sendCmd(cmd) {
       if (!cmd) return;
-      const cleanCmd = cmd.trim();
-      logMsg("TX > " + cleanCmd);
-
+      logMsg("TX > " + cmd.trim());
       const BleClient = getNativeBlePlugin();
       if (isBleConnected && bleDeviceId && BleClient) {
-        try {
-          await BleClient.write({
-            deviceId: bleDeviceId,
-            service: bleServiceUuid,
-            characteristic: bleCharUuid,
-            value: stringToHex(cleanCmd + "\r"),
-          });
-        } catch (err) {
-          setBleStatus("ส่งคำสั่งไม่สำเร็จ: " + (err?.message || err), true);
-        }
-      } else {
-        logMsg("RX < [WAIT OBD] ยังไม่ได้เชื่อมต่อ BLE (" + cleanCmd + ")");
+        try { await BleClient.write({ deviceId: bleDeviceId, service: bleServiceUuid, characteristic: bleCharUuid, value: stringToHex(cmd.trim() + "\r") }); }
+        catch (err) { setBleStatus("ส่งคำสั่งไม่สำเร็จ: " + (err?.message || err), true); }
       }
     }
 
     async function enableDemo() {
       const BleClient = getNativeBlePlugin();
-      if (isBleConnected && bleDeviceId && BleClient) {
-        try { await BleClient.disconnect({ deviceId: bleDeviceId }); } catch (_) {}
-      }
-      isBleConnected = false;
-      bleDeviceId = null;
+      if (isBleConnected && bleDeviceId && BleClient) { try { await BleClient.disconnect({ deviceId: bleDeviceId }); } catch (_) {} }
+      isBleConnected = false; bleDeviceId = null;
       document.getElementById("connBadge").textContent = "WAIT OBD";
       clearTelemetry();
-      setBleStatus("กลับสู่โหมดรอข้อมูล OBD");
     }
 
-    // ตรวจสอบพิกัดจาก URL query/hash ตอนเปิดแอป
     (function checkUrlTarget() {
       const href = window.location.href;
-      if (href.includes("lat=") || href.includes("geo:") || href.includes("dest=")) {
-        setTimeout(() => handleIncomingNavTarget(href), 200);
-      }
+      if (href.includes("lat=") || href.includes("geo:") || href.includes("dest=")) setTimeout(() => handleIncomingNavTarget(href), 200);
     })();
 
     renderTelemetry();
