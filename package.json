@@ -2,6 +2,9 @@
   "name": "hyptec-ht-ev-check",
   "version": "1.0.0",
   "private": true,
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^6.0.0"
+  },
   "devDependencies": {
     "@capacitor/android": "^6.1.2",
     "@capacitor/cli": "^6.1.2",
