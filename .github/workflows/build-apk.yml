@@ -25,7 +25,7 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Install Capacitor dependencies
+      - name: Install dependencies
         run: npm install
 
       - name: Add Android platform
@@ -59,6 +59,43 @@ jobs:
 
       - name: Sync web assets to Android
         run: npx cap sync android
+
+      - name: Generate Android app icons from icon.png
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import shutil, subprocess
+
+          src = Path("icon.png")
+          if not src.exists():
+              raise SystemExit("icon.png not found in repo root")
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_root = Path("android/app/src/main/res")
+
+          for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              xml_path = res_root / "mipmap-anydpi-v26" / xml_name
+              if xml_path.exists():
+                  xml_path.unlink()
+
+          for folder, px in sizes.items():
+              out_dir = res_root / folder
+              out_dir.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  target = out_dir / name
+                  if shutil.which("convert"):
+                      subprocess.run(["convert", str(src), "-resize", f"{px}x{px}!", str(target)], check=True)
+                  elif shutil.which("magick"):
+                      subprocess.run(["magick", str(src), "-resize", f"{px}x{px}!", str(target)], check=True)
+                  else:
+                      shutil.copyfile(src, target)
+          EOF
 
       - name: Build Debug APK
         working-directory: android
