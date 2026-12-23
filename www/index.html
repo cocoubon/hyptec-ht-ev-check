@@ -301,7 +301,6 @@
   </header>
 
   <main class="container">
-    <!-- หน้าภาพรวม -->
     <section id="tab-overview" class="tab-page active">
       <div class="grid-2">
         <div class="card">
@@ -331,7 +330,6 @@
       </div>
     </section>
 
-    <!-- หน้ากราฟแรงดัน -->
     <section id="tab-chart" class="tab-page">
       <div class="card">
         <div class="card-title">กราฟเปรียบเทียบแรงดันรายเซลล์ (V)</div>
@@ -339,7 +337,6 @@
       </div>
     </section>
 
-    <!-- หน้าคอนโซล OBD2 -->
     <section id="tab-console" class="tab-page">
       <div class="card">
         <div class="card-title">คำสั่งด่วน OBD2 / UDS</div>
@@ -355,15 +352,16 @@
           <input id="cmdInput" type="text" placeholder="พิมพ์คำสั่ง AT / PID เช่น 220101" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
           <button class="btn cyan" onclick="sendCmd(document.getElementById('cmdInput').value)">ส่ง</button>
         </div>
-        <div id="consoleLog" class="console-log">[Ready] Vgate iCar Pro 2S Console initialized.
-</div>
+        <div id="consoleLog" class="console-log">[Ready] Vgate iCar Pro 2S Console initialized.</div>
       </div>
     </section>
 
-    <!-- หน้าตั้งค่า -->
     <section id="tab-settings" class="tab-page">
       <div class="card">
         <div class="card-title">การเชื่อมต่อ Vgate iCar Pro 2S (BLE)</div>
+        <div id="bleStatusBox" style="font-size:12px;color:#93c5fd;margin-bottom:8px;">
+          สถานะ: พร้อมใช้งาน (Native BLE)
+        </div>
         <div class="btn-row">
           <button class="btn cyan" onclick="connectBle()">เชื่อมต่อ BLE</button>
           <button class="btn" onclick="enableDemo()">กลับสู่ Demo Mode</button>
@@ -401,7 +399,10 @@
     let cellCount = 96;
     let voltages = [];
     let temps = [31, 31, 32, 32, 31, 30, 31, 31];
-    let bleCharacteristic = null;
+    let bleDeviceId = null;
+    let bleServiceUuid = "0000fff0-0000-1000-8000-00805f9b34fb";
+    let bleCharUuid = "0000fff1-0000-1000-8000-00805f9b34fb";
+    let isBleConnected = false;
 
     function switchTab(tab, btn) {
       document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
@@ -493,49 +494,122 @@
       log.scrollTop = log.scrollHeight;
     }
 
-    async function sendCmd(cmd) {
-      if (!cmd) return;
-      logMsg(`TX > ${cmd}`);
-      if (bleCharacteristic) {
-        try {
-          const encoder = new TextEncoder();
-          await bleCharacteristic.writeValue(encoder.encode(cmd + '\r'));
-          logMsg('RX < (BLE sent)');
-        } catch (err) {
-          logMsg(`ERR: ${err.message}`);
-        }
-      } else {
-        logMsg(`RX < [DEMO] OK (${cmd})`);
+    function setBleStatus(text, isError = false) {
+      const box = document.getElementById("bleStatusBox");
+      if (box) {
+        box.textContent = "สถานะ: " + text;
+        box.style.color = isError ? "#f87171" : "#34d399";
       }
+      logMsg((isError ? "ERR: " : "INFO: ") + text);
+    }
+
+    function getNativeBlePlugin() {
+      const cap = window.Capacitor;
+      if (cap && cap.Plugins && cap.Plugins.BluetoothLe) {
+        return cap.Plugins.BluetoothLe;
+      }
+      return null;
+    }
+
+    function stringToHex(str) {
+      return Array.from(new TextEncoder().encode(str))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function dataViewToText(value) {
+      if (!value) return "";
+      const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+      return new TextDecoder("utf-8", { fatal: false }).decode(bytes).trim();
     }
 
     async function connectBle() {
-      if (!navigator.bluetooth) {
-        logMsg('ERR: Web Bluetooth ไม่รองรับใน WebView นี้ (ต้องใช้ปลั๊กอิน Native BLE)');
+      bleServiceUuid = (document.getElementById("serviceUuid")?.value || bleServiceUuid).trim();
+      bleCharUuid = (document.getElementById("charUuid")?.value || bleCharUuid).trim();
+
+      const BleClient = getNativeBlePlugin();
+      if (!BleClient) {
+        const msg = "ไม่พบปลั๊กอิน Native BluetoothLe (ต้อง Build APK ใหม่หลังแก้ package.json)";
+        alert(msg);
+        setBleStatus(msg, true);
         return;
       }
+
       try {
-        const serviceUuid = document.getElementById('serviceUuid').value.trim();
-        const charUuid = document.getElementById('charUuid').value.trim();
-        const device = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: [serviceUuid]
+        setBleStatus("กำลังขอสิทธิ์และเปิด Bluetooth...");
+        await BleClient.initialize({ androidNeverForLocation: true });
+
+        setBleStatus("กำลังสแกนหาอุปกรณ์ OBD2...");
+        const device = await BleClient.requestDevice({
+          optionalServices: [bleServiceUuid],
+          allowDuplicates: false,
         });
-        const server = await device.gatt.connect();
-        const service = await server.getPrimaryService(serviceUuid);
-        bleCharacteristic = await service.getCharacteristic(charUuid);
-        const badge = document.getElementById('connBadge');
-        badge.textContent = 'BLE CONNECTED';
-        logMsg(`Connected to ${device.name || 'OBD2 BLE'}`);
+
+        bleDeviceId = device.deviceId;
+        setBleStatus("กำลังเชื่อมต่อ " + (device.name || bleDeviceId) + "...");
+
+        await BleClient.connect(bleDeviceId, () => {
+          isBleConnected = false;
+          bleDeviceId = null;
+          document.getElementById("connBadge").textContent = "DISCONNECTED";
+          setBleStatus("อุปกรณ์หลุดการเชื่อมต่อ", true);
+        });
+
+        await BleClient.startNotifications(
+          bleDeviceId,
+          bleServiceUuid,
+          bleCharUuid,
+          (value) => {
+            const text = dataViewToText(value);
+            if (text) logMsg("RX < " + text);
+          }
+        );
+
+        isBleConnected = true;
+        document.getElementById("connBadge").textContent = "BLE CONNECTED";
+        setBleStatus("เชื่อมต่อสำเร็จ: " + (device.name || bleDeviceId));
+
+        await sendCmd("ATZ");
       } catch (err) {
-        logMsg(`BLE Error: ${err.message}`);
+        const errMsg = err?.message || String(err);
+        alert("เชื่อมต่อ BLE ไม่สำเร็จ: " + errMsg);
+        setBleStatus(errMsg, true);
       }
     }
 
-    function enableDemo() {
-      bleCharacteristic = null;
-      document.getElementById('connBadge').textContent = 'DEMO MODE';
-      logMsg('Switched to Demo Mode');
+    async function sendCmd(cmd) {
+      if (!cmd) return;
+      const cleanCmd = cmd.trim();
+      logMsg("TX > " + cleanCmd);
+
+      const BleClient = getNativeBlePlugin();
+      if (isBleConnected && bleDeviceId && BleClient) {
+        try {
+          await BleClient.write({
+            deviceId: bleDeviceId,
+            service: bleServiceUuid,
+            characteristic: bleCharUuid,
+            value: stringToHex(cleanCmd + "\r"),
+          });
+        } catch (err) {
+          setBleStatus("ส่งคำสั่งไม่สำเร็จ: " + (err?.message || err), true);
+        }
+      } else {
+        logMsg("RX < [DEMO] OK (" + cleanCmd + ")");
+      }
+    }
+
+    async function enableDemo() {
+      const BleClient = getNativeBlePlugin();
+      if (isBleConnected && bleDeviceId && BleClient) {
+        try {
+          await BleClient.disconnect({ deviceId: bleDeviceId });
+        } catch (_) {}
+      }
+      isBleConnected = false;
+      bleDeviceId = null;
+      document.getElementById("connBadge").textContent = "DEMO MODE";
+      setBleStatus("กลับสู่ Demo Mode");
     }
 
     randomizeCells();
