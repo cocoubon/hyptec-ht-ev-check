@@ -1,4 +1,4 @@
-name: Build Hyptec HT EV Check APK
+name: Build Android APK
 
 on:
   workflow_dispatch:
@@ -6,8 +6,11 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  build-android-apk:
+  build-debug-apk:
     runs-on: ubuntu-latest
 
     steps:
@@ -19,163 +22,48 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Setup Java (JDK 21)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Java (JDK 17)
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "21"
+          java-version: "17"
 
-      - name: Setup Python Pillow for Android icon framing
-        run: python3 -m pip install --quiet pillow
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Add Android platform
-        run: npx cap add android
-
-      - name: Inject Bluetooth & BLE permissions into AndroidManifest.xml
+      - name: Install Capacitor dependencies
         run: |
-          python3 - <<'EOF'
-          from pathlib import Path
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f package.json ]; then
+            npm install
+          fi
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
 
-          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest_path.read_text(encoding="utf-8")
-
-          permissions = [
-              '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
-              '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
-              '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />',
-              '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
-              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />',
-              '<uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />',
-          ]
-
-          missing = [p for p in permissions if p.split('"')[1] not in content]
-          if missing:
-              target = "<application"
-              insert_block = "\n    " + "\n    ".join(missing) + "\n\n    "
-              content = content.replace(target, insert_block + target, 1)
-              manifest_path.write_text(content, encoding="utf-8")
-          EOF
+      - name: Ensure Android project exists
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
 
       - name: Sync web assets to Android
         run: npx cap sync android
 
-      - name: Build proper Android square & adaptive launcher icons
-        run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          import shutil, zipfile
-          from PIL import Image, ImageOps
-
-          dst_res = Path("android/app/src/main/res")
-          extract_dir = Path("_app_assets_tmp")
-          zip_path = Path("AppAssets_2026-12-23.zip")
-
-          source_img = None
-          source_used = None
-
-          if zip_path.exists():
-              if extract_dir.exists():
-                  shutil.rmtree(extract_dir)
-              with zipfile.ZipFile(zip_path, "r") as zf:
-                  zf.extractall(extract_dir)
-
-              candidates = [
-                  extract_dir / "Android" / "play_store_512.png",
-                  extract_dir / "Android" / "res" / "mipmap-xxxhdpi" / "ic_launcher.png",
-                  extract_dir / "Android" / "res" / "mipmap-xxhdpi" / "ic_launcher.png",
-              ]
-              for c in candidates:
-                  if c.exists():
-                      source_img = Image.open(c).convert("RGBA")
-                      source_used = str(c)
-                      break
-
-          if source_img is None and Path("icon.png").exists():
-              source_img = Image.open("icon.png").convert("RGBA")
-              source_used = "icon.png"
-
-          if source_img is None:
-              raise SystemExit("ERROR: No icon source found in AppAssets_2026-12-23.zip or icon.png")
-
-          print("Using icon source:", source_used, source_img.size)
-
-          def make_square_icon(img: Image.Image, size: int, bg_color=(11, 25, 41, 255), pad_ratio=0.88) -> Image.Image:
-              target_px = max(1, int(size * pad_ratio))
-              fitted = ImageOps.contain(img, (target_px, target_px), Image.Resampling.LANCZOS)
-              canvas = Image.new("RGBA", (size, size), bg_color)
-              x = (size - fitted.width) // 2
-              y = (size - fitted.height) // 2
-              canvas.alpha_composite(fitted, (x, y))
-              return canvas
-
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-
-          for folder, px in sizes.items():
-              out_dir = dst_res / folder
-              out_dir.mkdir(parents=True, exist_ok=True)
-              sq = make_square_icon(source_img, px)
-              sq.save(out_dir / "ic_launcher.png", format="PNG")
-              sq.save(out_dir / "ic_launcher_round.png", format="PNG")
-
-          # ลบไฟล์ foreground เก่าใน mipmap-* ที่อาจชนกับ drawable/mipmap adaptive
-          for folder in sizes:
-              fg_old = dst_res / folder / "ic_launcher_foreground.png"
-              if fg_old.exists():
-                  fg_old.unlink()
-
-          values_dir = dst_res / "values"
-          values_dir.mkdir(parents=True, exist_ok=True)
-          (values_dir / "ic_launcher_background.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <color name="ic_launcher_background">#0B1929</color>\n'
-              '</resources>\n',
-              encoding="utf-8",
-          )
-
-          # วาง foreground ใน drawable-nodpi (หรือ mipmap-xxxhdpi) ให้ adaptive-icon อ้างอิงได้แน่นอน
-          drawable_dir = dst_res / "drawable"
-          drawable_dir.mkdir(parents=True, exist_ok=True)
-          fg_img = make_square_icon(source_img, 432, bg_color=(0, 0, 0, 0), pad_ratio=0.72)
-          fg_img.save(drawable_dir / "ic_launcher_foreground_custom.png", format="PNG")
-
-          anydpi = dst_res / "mipmap-anydpi-v26"
-          anydpi.mkdir(parents=True, exist_ok=True)
-          adaptive_xml = (
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <background android:drawable="@color/ic_launcher_background"/>\n'
-              '    <foreground android:drawable="@drawable/ic_launcher_foreground_custom"/>\n'
-              '</adaptive-icon>\n'
-          )
-          (anydpi / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
-          (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
-
-          shutil.rmtree(extract_dir, ignore_errors=True)
-          print("Icon generation complete.")
-          EOF
-
-      - name: Verify generated launcher resources
-        run: |
-          ls -la android/app/src/main/res/mipmap-*/ic_launcher*.png android/app/src/main/res/mipmap-anydpi-v26/ android/app/src/main/res/drawable/ic_launcher_foreground_custom.png
+      - name: Patch AndroidManifest and MainActivity for PugEV navigation
+        run: python3 scripts/patch_android_nav.py
 
       - name: Build Debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hyptec-ht-ev-check-apk
+          name: hyptec-ht-ev-check-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
