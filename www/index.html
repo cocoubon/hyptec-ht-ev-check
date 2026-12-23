@@ -194,6 +194,7 @@
     .btn.primary { background: #059669; border-color: #10b981; color: #ffffff; }
     .btn.cyan { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
     .btn.warn { background: #b45309; border-color: #f59e0b; color: #ffffff; }
+    .btn.danger { background: #b91c1c; border-color: #ef4444; color: #ffffff; }
 
     canvas {
       width: 100%;
@@ -279,19 +280,19 @@
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid rgba(56, 189, 248, 0.35);
-      min-height: 390px;
+      min-height: 410px;
     }
-    #navMap { width: 100%; height: 390px; z-index: 1; }
+    #navMap { width: 100%; height: 410px; z-index: 1; }
     .turn-banner {
       position: absolute;
       top: 10px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 500;
-      min-width: 240px;
+      min-width: 250px;
       max-width: 92%;
-      background: rgba(8, 17, 30, 0.94);
-      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(8, 17, 30, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.6);
       border-radius: 12px;
       padding: 9px 14px;
       display: flex;
@@ -299,19 +300,33 @@
       gap: 10px;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
-    .turn-arrow { font-size: 24px; font-weight: 900; color: #38bdf8; }
-    .turn-dist { font-size: 18px; font-weight: 900; color: #ffffff; line-height: 1.1; }
+    .turn-arrow { font-size: 26px; font-weight: 900; color: #38bdf8; }
+    .turn-dist { font-size: 19px; font-weight: 900; color: #ffffff; line-height: 1.1; }
     .turn-road { font-size: 11px; color: #cbd5e1; }
+    .live-controls-floating {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 520;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    body.nav-active .live-controls-floating { display: flex; }
+    body.nav-active .planner-panel { display: none; }
+    body.nav-active .hud-right,
+    body.nav-active #navMap { min-height: 540px; height: 540px; }
+
     .eta-pill-bar {
       position: absolute;
       bottom: 10px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 500;
-      background: rgba(8, 17, 30, 0.94);
-      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: rgba(8, 17, 30, 0.95);
+      border: 1px solid rgba(16, 185, 129, 0.55);
       border-radius: 999px;
-      padding: 6px 14px;
+      padding: 7px 16px;
       display: flex;
       gap: 12px;
       align-items: center;
@@ -484,14 +499,14 @@
       </div>
     </section>
 
-    <!-- แท็บนำทาง GlassDash HUD + Real-time Arrival SoC + เสียงสไตล์ Google Maps -->
+    <!-- แท็บนำทาง GlassDash HUD + โหมดเริ่มนำทาง + รับลิงก์/พิกัดจาก PugEV -->
     <section id="tab-nav" class="tab-page">
-      <div class="card">
-        <div class="card-title">ค้นหาปลายทาง / รับพิกัดจากแอปอื่น (PugEV / Google Maps / geo:)</div>
+      <div class="card planner-panel">
+        <div class="card-title">ค้นหาปลายทาง / รับลิงก์จาก PugEV หรือแอปอื่น</div>
         <div class="btn-row">
-          <input id="externalTargetInput" type="text" placeholder="พิมพ์ชื่อสถานที่, วางลิงก์ Google Maps, geo:lat,lon หรือ lat,lon" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
+          <input id="externalTargetInput" type="text" placeholder="พิมพ์ชื่อสถานที่, วางลิงก์ PugEV/Google Maps, geo:lat,lon หรือ lat,lon" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);color:var(--text);" />
           <button class="btn cyan" onclick="searchPlaceDest()">ค้นหา/รับพิกัด</button>
-          <button class="btn primary" onclick="toggleLiveNavigation()">นำทางสด GPS</button>
+          <button class="btn" onclick="pasteClipboardTarget()">วางจาก Clipboard</button>
           <button class="btn" onclick="useCurrentGpsOrigin()">GPS ต้นทาง</button>
         </div>
         <div class="nav-grid">
@@ -505,11 +520,11 @@
           </div>
         </div>
         <div class="btn-row">
+          <button class="btn primary" style="font-size:14px;padding:10px 16px;" onclick="startGuidedNavigation()">เริ่มนำทาง</button>
           <button class="btn" onclick="calculateRoute(true)">คำนวณเส้นทางใหม่</button>
           <button class="btn warn" onclick="toggleViaPin()">เปิด/ซ่อนจุดแวะพัก</button>
           <button class="btn" id="autoZoomBtn" onclick="toggleAutoZoom()">Auto-Zoom: ON</button>
           <button class="btn" id="voiceNavBtn" onclick="toggleVoiceNav()">เสียง: ON</button>
-          <button class="btn" onclick="openInGoogleMaps()">เปิด Google Maps</button>
         </div>
         <div id="routeAlternatives" class="btn-row" style="margin-bottom:0;"></div>
       </div>
@@ -517,7 +532,7 @@
       <div class="glass-cockpit">
         <div class="hud-left">
           <div class="hud-top-bar">
-            <span id="hudGear">D</span>
+            <span id="hudGear">P</span>
             <span id="hudSocPill">SoC --%</span>
           </div>
           <div class="hud-speed-box">
@@ -537,9 +552,15 @@
             <div id="turnArrow" class="turn-arrow">↱</div>
             <div>
               <div id="turnDist" class="turn-dist">-- m</div>
-              <div id="turnRoad" class="turn-road">พร้อมคำนวณเส้นทาง</div>
+              <div id="turnRoad" class="turn-road">เลือกเส้นทางแล้วกด "เริ่มนำทาง"</div>
             </div>
           </div>
+
+          <div class="live-controls-floating">
+            <button class="btn danger" onclick="stopGuidedNavigation()">หยุดนำทาง</button>
+            <button class="btn" onclick="toggleVoiceNav()" id="floatingVoiceBtn">เสียง: ON</button>
+          </div>
+
           <div id="navMap"></div>
           <div class="eta-pill-bar">
             <span id="navDistVal">-- km</span>
@@ -551,7 +572,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card planner-panel">
         <div class="nav-kpi-row">
           <div class="nav-kpi">
             <div class="lbl">ระยะทางเหลือ</div>
@@ -570,10 +591,10 @@
             <div id="kpiArrivalSoc" class="val">--%</div>
           </div>
         </div>
-        <div id="navStatusText" class="empty-state">ลากหมุดจุดแวะพักบนแผนที่เพื่อเปลี่ยนเส้นทาง — ระบบจะปรับ Zoom ตามความเร็วและคำนวณ % แบตเมื่อถึงที่หมาย</div>
+        <div id="navStatusText" class="empty-state">ลากหมุดจุดแวะพักบนแผนที่เพื่อเปลี่ยนเส้นทาง แล้วกด "เริ่มนำทาง"</div>
       </div>
 
-      <div class="card">
+      <div class="card planner-panel">
         <div class="card-title">พารามิเตอร์คำนวณแบต (Hyptec HT 620 Premium)</div>
         <div class="nav-grid">
           <div class="field" style="margin:0;">
@@ -661,15 +682,8 @@
     const MOTOR_TEMP_OVER_C = 85.0;
 
     let telemetry = {
-      voltages: [],
-      cellTemps: [],
-      soc: null,
-      soh: null,
-      packVoltage: null,
-      vin: null,
-      v12: null,
-      motorTemp: null,
-      source: "NONE"
+      voltages: [], cellTemps: [], soc: null, soh: null,
+      packVoltage: null, vin: null, v12: null, motorTemp: null, source: "NONE"
     };
     let rxBuffer = "";
     let bleDeviceId = null;
@@ -694,6 +708,7 @@
     let isLiveNav = false;
     let currentSpeedKmh = 0;
     let laneAnimPhase = 0;
+    let lastHandledExternalUrl = "";
 
     // เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS)
     let voiceNavEnabled = true;
@@ -903,11 +918,12 @@
     // ---------------- เสียงนำทางสไตล์ Google Maps (Multi-Stage TTS) ----------------
     function toggleVoiceNav() {
       voiceNavEnabled = !voiceNavEnabled;
+      const label = `เสียง: ${voiceNavEnabled ? "ON" : "OFF"}`;
       const btn = document.getElementById("voiceNavBtn");
-      if (btn) btn.textContent = `เสียง: ${voiceNavEnabled ? "ON" : "OFF"}`;
-      if (!voiceNavEnabled && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      const fBtn = document.getElementById("floatingVoiceBtn");
+      if (btn) btn.textContent = label;
+      if (fBtn) fBtn.textContent = label;
+      if (!voiceNavEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
     }
 
     function speakTextTh(text) {
@@ -916,11 +932,9 @@
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "th-TH";
       utter.rate = 1.0;
-
       const voices = window.speechSynthesis.getVoices();
       const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("th"));
       if (thVoice) utter.voice = thVoice;
-
       window.speechSynthesis.speak(utter);
     }
 
@@ -928,7 +942,6 @@
       const road = step.name ? ` เข้าสู่ ${step.name}` : "";
       const mod = step.maneuver?.modifier || "";
       const type = step.maneuver?.type || "";
-
       if (type === "arrive") return "ถึงที่หมายแล้วครับ";
       if (type === "roundabout" || type === "rotary") return `เข้าวงเวียน${road}`;
       if (mod.includes("uturn")) return `กลับรถ${road}`;
@@ -946,37 +959,21 @@
       const dist = step.distance || 0;
       const loc = step.maneuver?.location?.join(",") || "unknown";
       const action = buildTurnActionTh(step);
-
-      let stage = null;
-      let phrase = "";
-
-      if (step.maneuver?.type === "arrive" && dist <= 80) {
-        stage = "arrive";
-        phrase = "อีกสักครู่จะถึงที่หมายแล้วครับ";
-      } else if (dist <= 45) {
-        stage = "now";
-        phrase = `${action} ตอนนี้`;
-      } else if (dist <= 180 && dist > 110) {
-        stage = "150m";
-        phrase = `อีก 150 เมตร ${action}`;
-      } else if (dist <= 550 && dist > 420) {
-        stage = "500m";
-        phrase = `อีก 500 เมตร ${action}`;
-      }
-
+      let stage = null, phrase = "";
+      if (step.maneuver?.type === "arrive" && dist <= 80) { stage = "arrive"; phrase = "อีกสักครู่จะถึงที่หมายแล้วครับ"; }
+      else if (dist <= 45) { stage = "now"; phrase = `${action} ตอนนี้`; }
+      else if (dist <= 180 && dist > 110) { stage = "150m"; phrase = `อีก 150 เมตร ${action}`; }
+      else if (dist <= 550 && dist > 420) { stage = "500m"; phrase = `อีก 500 เมตร ${action}`; }
       if (!stage) return;
       const key = `${loc}|${stage}`;
       if (spokenStepStages.has(key)) return;
-
       spokenStepStages.add(key);
       speakTextTh(phrase);
     }
 
-    function resetVoiceStages() {
-      spokenStepStages.clear();
-    }
+    function resetVoiceStages() { spokenStepStages.clear(); }
 
-    // ---------------- ระบบนำทาง GlassDash ----------------
+    // ---------------- ระบบนำทาง GlassDash + รับลิงก์จาก PugEV ----------------
     function initNavMap() {
       if (navMap || typeof L === "undefined") return;
       navMap = L.map("navMap").setView(originCoord, 7);
@@ -990,14 +987,12 @@
       viaMarker.on("dragend", () => {
         const p = viaMarker.getLatLng(); viaCoord = [p.lat, p.lng];
         document.getElementById("viaCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-        resetVoiceStages();
-        calculateRoute(false);
+        resetVoiceStages(); calculateRoute(false);
       });
       destMarker.on("dragend", () => {
         const p = destMarker.getLatLng(); destCoord = [p.lat, p.lng];
         document.getElementById("destCoordsInput").value = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-        resetVoiceStages();
-        calculateRoute(true);
+        resetVoiceStages(); calculateRoute(true);
       });
 
       drawLaneHud();
@@ -1006,7 +1001,7 @@
 
     function parseLatLngText(raw) {
       if (!raw) return null;
-      const str = String(raw).trim();
+      const str = decodeURIComponent(String(raw).trim());
       const m = str.match(/geo:(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i)
         || str.match(/[?&@](?:q|query|destination|daddr|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i)
         || str.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/)
@@ -1016,10 +1011,13 @@
       return (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) ? [lat, lon] : null;
     }
 
-    function handleIncomingNavTarget(rawTarget) {
+    function handleExternalNavIntent(rawTarget) {
+      if (!rawTarget || rawTarget === lastHandledExternalUrl) return false;
       const parsed = parseLatLngText(rawTarget);
       if (!parsed) return false;
+      lastHandledExternalUrl = rawTarget;
       destCoord = parsed;
+      document.getElementById("externalTargetInput").value = rawTarget;
       document.getElementById("destCoordsInput").value = `${parsed[0].toFixed(4)},${parsed[1].toFixed(4)}`;
       switchTab("nav", document.querySelectorAll(".nav-btn")[1]);
       initNavMap();
@@ -1028,17 +1026,27 @@
       calculateRoute(true);
       return true;
     }
-    window.handleIncomingNavTarget = handleIncomingNavTarget;
+    window.handleIncomingNavTarget = handleExternalNavIntent;
+    window.handleExternalNavIntent = handleExternalNavIntent;
+
+    async function pasteClipboardTarget() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!handleExternalNavIntent(text)) alert("ไม่พบพิกัดหรือลิงก์นำทางใน Clipboard");
+      } catch (_) {
+        alert("ไม่สามารถอ่าน Clipboard อัตโนมัติได้ กรุณาวางลิงก์ในช่องด้านบน");
+      }
+    }
 
     async function searchPlaceDest() {
       const q = document.getElementById("externalTargetInput").value.trim();
       if (!q) return;
-      if (handleIncomingNavTarget(q)) return;
+      if (handleExternalNavIntent(q)) return;
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
         const list = await res.json();
         if (Array.isArray(list) && list.length) {
-          handleIncomingNavTarget(`${list[0].lat},${list[0].lon}`);
+          handleExternalNavIntent(`${list[0].lat},${list[0].lon}`);
           document.getElementById("navStatusText").textContent = `ปลายทาง: ${list[0].display_name}`;
         } else alert("ไม่พบสถานที่ ลองวางพิกัด lat,lon หรือลิงก์แผนที่แทน");
       } catch (_) { alert("ค้นหาสถานที่ไม่ได้ชั่วคราว"); }
@@ -1055,25 +1063,24 @@
         originCoord = [pos.coords.latitude, pos.coords.longitude];
         initNavMap();
         if (originMarker) originMarker.setLatLng(originCoord);
-        resetVoiceStages();
-        calculateRoute(true);
+        resetVoiceStages(); calculateRoute(true);
       }, (err) => alert("ดึง GPS ไม่สำเร็จ: " + err.message), { enableHighAccuracy: true });
     }
 
-    function toggleLiveNavigation() {
+    function startGuidedNavigation() {
       if (!navigator.geolocation) return alert("ไม่รองรับ GPS");
-      if (isLiveNav) {
-        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-        watchId = null; isLiveNav = false; currentSpeedKmh = 0;
-        document.getElementById("hudSpeedVal").textContent = "0";
-        document.getElementById("hudGear").textContent = "P";
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-        return;
-      }
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+
+      autoZoomEnabled = true;
+      document.getElementById("autoZoomBtn").textContent = "Auto-Zoom: ON";
+      document.body.classList.add("nav-active");
       isLiveNav = true;
+      document.getElementById("hudGear").textContent = "D";
       resetVoiceStages();
       speakTextTh("เริ่มนำทางครับ");
-      document.getElementById("hudGear").textContent = "D";
+
+      if (navMap) setTimeout(() => navMap.invalidateSize(), 120);
+
       watchId = navigator.geolocation.watchPosition((pos) => {
         originCoord = [pos.coords.latitude, pos.coords.longitude];
         currentSpeedKmh = (typeof pos.coords.speed === "number" && pos.coords.speed > 0) ? pos.coords.speed * 3.6 : currentSpeedKmh;
@@ -1085,7 +1092,22 @@
           navMap.setView(originCoord, targetZoom, { animate: true });
         }
         calculateRoute(false);
-      }, (err) => { document.getElementById("navStatusText").textContent = "GPS คลาดเคลื่อน: " + err.message; }, { enableHighAccuracy: true, maximumAge: 1500 });
+      }, (err) => {
+        document.getElementById("navStatusText").textContent = "GPS คลาดเคลื่อน: " + err.message;
+      }, { enableHighAccuracy: true, maximumAge: 1500 });
+    }
+
+    function stopGuidedNavigation() {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+      isLiveNav = false;
+      currentSpeedKmh = 0;
+      document.body.classList.remove("nav-active");
+      document.getElementById("hudSpeedVal").textContent = "0";
+      document.getElementById("hudGear").textContent = "P";
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (navMap) setTimeout(() => navMap.invalidateSize(), 120);
+      calculateRoute(true);
     }
 
     function haversineKm(a, b) {
@@ -1124,12 +1146,7 @@
       ).join("");
     }
 
-    function selectRoute(idx) {
-      selectedRouteIdx = idx;
-      resetVoiceStages();
-      renderRouteAlternatives();
-      drawSelectedRoute(false);
-    }
+    function selectRoute(idx) { selectedRouteIdx = idx; resetVoiceStages(); renderRouteAlternatives(); drawSelectedRoute(false); }
 
     function drawSelectedRoute(fitBounds) {
       const r = routeAlternatives[selectedRouteIdx];
@@ -1191,11 +1208,6 @@
       statusEl.textContent = arrivalSoc >= 20
         ? `ถึงที่หมายสบาย (ใช้ไฟ ~${usedKwh.toFixed(1)} kWh ที่ ${Math.round(effWhKm)} Wh/km)`
         : `แบตเหลือน้อย/ไม่พอถึงที่หมาย — แนะนำลากจุดแวะพักเพื่อแวะชาร์จ`;
-    }
-
-    function openInGoogleMaps() {
-      const wp = useVia ? `&waypoints=${viaCoord[0]},${viaCoord[1]}` : "";
-      window.open(`https://www.google.com/maps/dir/?api=1&origin=${originCoord[0]},${originCoord[1]}&destination=${destCoord[0]},${destCoord[1]}${wp}&travelmode=driving`, "_blank");
     }
 
     function logMsg(msg) { const log = document.getElementById("consoleLog"); log.textContent += `\n${msg}`; log.scrollTop = log.scrollHeight; }
@@ -1308,9 +1320,16 @@
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
+    window.addEventListener("appUrlOpen", (ev) => {
+      const url = ev?.detail?.url || ev?.url;
+      if (url) handleExternalNavIntent(url);
+    });
+
     (function checkUrlTarget() {
       const href = window.location.href;
-      if (href.includes("lat=") || href.includes("geo:") || href.includes("dest=")) setTimeout(() => handleIncomingNavTarget(href), 200);
+      if (href.includes("lat=") || href.includes("geo:") || href.includes("dest=") || href.includes("maps.google") || href.includes("q=")) {
+        setTimeout(() => handleExternalNavIntent(href), 200);
+      }
     })();
 
     renderTelemetry();
