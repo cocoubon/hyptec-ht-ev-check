@@ -6,27 +6,24 @@
   <title>HYPTEC HT EV CHECK</title>
   <style>
     :root {
-      --bg: #050a12;
-      --card: #0c1626;
-      --card-2: #111f36;
-      --border: #1d3557;
-      --text: #e6f1ff;
-      --muted: #8fa6c4;
+      --bg: #040b14;
+      --card: #0b1929;
+      --card-2: #10243a;
+      --border: #1b3d5c;
+      --text: #e8f4ff;
+      --muted: #8cb0cf;
       --accent: #10b981;
-      --cyan: #38bdf8;
+      --cyan: #22d3ee;
       --warn: #f59e0b;
       --danger: #ef4444;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-      background: radial-gradient(circle at top, #0d2238 0%, var(--bg) 60%);
+      background: radial-gradient(circle at 50% 0%, #0d3147 0%, var(--bg) 62%);
       color: var(--text);
       min-height: 100vh;
     }
@@ -35,7 +32,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(5, 10, 18, 0.92);
+      background: rgba(4, 11, 20, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -45,111 +42,107 @@
       gap: 10px;
     }
 
-    .app-title {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: #ffffff;
-    }
-
-    .app-credit {
-      font-size: 11px;
-      font-weight: 600;
-      color: #38bdf8;
-      letter-spacing: 0.5px;
-      margin-top: 2px;
-    }
+    .app-title { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; color: #fff; }
+    .app-credit { font-size: 11px; font-weight: 600; color: var(--cyan); letter-spacing: 0.5px; margin-top: 2px; }
 
     .badge {
       font-size: 11px;
       padding: 5px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid rgba(34, 211, 238, 0.45);
       background: rgba(16, 185, 129, 0.14);
       color: #6ee7b7;
       white-space: nowrap;
       font-weight: 700;
     }
 
-    .container {
-      padding: 14px;
-      max-width: 960px;
-      margin: 0 auto;
-    }
+    .container { padding: 14px; max-width: 980px; margin: 0 auto; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
 
-    .tab-page {
-      display: none;
-    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 
-    .tab-page.active {
-      display: block;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
+    @media (max-width: 640px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .card {
-      background: var(--card);
+      background: linear-gradient(180deg, rgba(16, 36, 58, 0.92), rgba(11, 25, 41, 0.96));
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
     }
 
-    .card-title {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 8px;
-      font-weight: 700;
+    .card-title { font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+
+    .ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
+    .ring {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--accent) var(--pct, 75%), rgba(148, 163, 184, 0.18) 0);
+      padding: 9px;
+    }
+    .ring.cyan { background: conic-gradient(var(--cyan) var(--pct, 78%), rgba(148, 163, 184, 0.18) 0); }
+    .ring-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-val { font-size: 20px; font-weight: 800; color: #fff; }
+    .ring-lbl { font-size: 10px; color: var(--muted); }
+
+    .hv-bar {
+      height: 22px;
+      border-radius: 8px;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: rgba(3, 7, 13, 0.7);
+      overflow: hidden;
+      padding: 2px;
+    }
+    .hv-fill {
+      height: 100%;
+      width: 78%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #10b981, #22d3ee);
+      transition: width 0.25s ease;
     }
 
-    .kpi-val {
-      font-size: 24px;
-      font-weight: 800;
-      color: #ffffff;
-    }
+    .kpi-val { font-size: 22px; font-weight: 800; color: #fff; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    .kpi-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .temp-box {
+    .temp-box, .subsys-box {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px;
       text-align: center;
     }
+    .temp-label, .subsys-lbl { font-size: 11px; color: var(--muted); }
+    .temp-val { font-size: 14px; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+    .subsys-val { font-size: 15px; font-weight: 800; color: #fff; margin-top: 3px; }
+    .subsys-ok { font-size: 10px; color: #34d399; margin-top: 2px; }
 
-    .temp-label {
-      font-size: 11px;
-      color: var(--muted);
+    .delta-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .delta-table th, .delta-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(27, 61, 92, 0.6);
+      text-align: left;
     }
+    .delta-table th { color: var(--muted); font-weight: 700; }
 
-    .temp-val {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--cyan);
-      margin-top: 2px;
-    }
-
-    .cells-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-      gap: 6px;
-    }
-
+    .cells-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
     .cell-item {
       background: var(--card-2);
       border: 1px solid rgba(16, 185, 129, 0.35);
@@ -158,39 +151,13 @@
       text-align: center;
       cursor: pointer;
     }
+    .cell-item.warn { border-color: var(--warn); background: rgba(245, 158, 11, 0.14); }
+    .cell-item.danger { border-color: var(--danger); background: rgba(239, 68, 68, 0.18); }
+    .cell-id { font-size: 10px; color: var(--muted); }
+    .cell-v { font-size: 12px; font-weight: 700; color: #fff; }
 
-    .cell-item.warn {
-      border-color: var(--warn);
-      background: rgba(245, 158, 11, 0.14);
-    }
-
-    .cell-item.danger {
-      border-color: var(--danger);
-      background: rgba(239, 68, 68, 0.18);
-    }
-
-    .cell-id {
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    .cell-v {
-      font-size: 12px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    button, input, select {
-      font-family: inherit;
-    }
-
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    button, input, select { font-family: inherit; }
     .btn {
       border: 1px solid var(--border);
       background: var(--card-2);
@@ -201,18 +168,9 @@
       font-weight: 600;
       cursor: pointer;
     }
-
-    .btn.primary {
-      background: #059669;
-      border-color: #10b981;
-      color: #ffffff;
-    }
-
-    .btn.cyan {
-      background: #0284c7;
-      border-color: #38bdf8;
-      color: #ffffff;
-    }
+    .btn.primary { background: #059669; border-color: #10b981; color: #fff; }
+    .btn.cyan { background: #0284c7; border-color: #22d3ee; color: #fff; }
+    .btn.warn { background: #b45309; border-color: #f59e0b; color: #fff; }
 
     canvas {
       width: 100%;
@@ -235,17 +193,8 @@
       white-space: pre-wrap;
     }
 
-    .field {
-      margin-bottom: 10px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .field input, .field select {
       width: 100%;
       padding: 9px 10px;
@@ -261,32 +210,27 @@
       right: 0;
       bottom: 0;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      background: rgba(5, 10, 18, 0.96);
+      grid-template-columns: repeat(5, 1fr);
+      background: rgba(4, 11, 20, 0.96);
       border-top: 1px solid var(--border);
       z-index: 30;
     }
-
     .nav-btn {
-      padding: 10px 4px;
+      padding: 10px 2px;
       background: transparent;
       border: none;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
-
-    .nav-btn.active {
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.08);
-    }
+    .nav-btn.active { color: #34d399; background: rgba(16, 185, 129, 0.1); }
 
     .app-footer-credit {
       text-align: center;
       font-size: 11px;
       color: rgba(148, 163, 184, 0.85);
-      padding: 12px 0 80px;
+      padding: 12px 0 84px;
       letter-spacing: 0.4px;
     }
   </style>
@@ -301,17 +245,45 @@
   </header>
 
   <main class="container">
+    <!-- แท็บ 1: ภาพรวมแบตเตอรี่ -->
     <section id="tab-overview" class="tab-page active">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title">SoC / SoH</div>
-          <div class="kpi-val"><span id="socVal">78.4</span>%</div>
-          <div class="kpi-sub">SoH: <span id="sohVal">99.2</span>%</div>
+      <div class="card">
+        <div class="grid-2">
+          <div class="ring-wrap">
+            <div id="sohRing" class="ring" style="--pct:99.2%;">
+              <div class="ring-inner">
+                <div id="sohVal" class="ring-val">99.2%</div>
+                <div class="ring-lbl">SoH HEALTH</div>
+              </div>
+            </div>
+          </div>
+          <div class="ring-wrap">
+            <div id="socRing" class="ring cyan" style="--pct:78.4%;">
+              <div class="ring-inner">
+                <div id="socVal" class="ring-val">78.4%</div>
+                <div class="ring-lbl">SoC CHARGE</div>
+              </div>
+            </div>
+          </div>
         </div>
+        <div style="margin-top:10px;">
+          <div class="card-title">HV Battery Pack (<span id="packVoltVal">542.4</span> V)</div>
+          <div class="hv-bar"><div id="hvFill" class="hv-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
         <div class="card">
           <div class="card-title">Delta V (ΔV)</div>
           <div class="kpi-val"><span id="deltaVal">0.014</span> V</div>
-          <div class="kpi-sub">Min <span id="minVal">3.312</span>V / Max <span id="maxVal">3.326</span>V</div>
+          <div class="kpi-sub">Min <span id="minVal">3.312</span>V / Max <span id="maxVal">3.326</span>V / Avg <span id="avgVal">3.319</span>V</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Cell Delta Top 4</div>
+          <table class="delta-table">
+            <thead><tr><th>Group</th><th>Volts</th><th>Temp</th><th>Delta</th></tr></thead>
+            <tbody id="deltaTableBody"></tbody>
+          </table>
         </div>
       </div>
 
@@ -323,13 +295,49 @@
       <div class="card">
         <div class="btn-row">
           <button class="btn primary" onclick="randomizeCells()">สุ่มข้อมูลจำลอง</button>
-          <button class="btn" onclick="simulateFault()">จำลองเซลล์เสื่อม</button>
+          <button class="btn warn" onclick="simulateFault()">จำลองเซลล์เสื่อม</button>
         </div>
         <div class="card-title">แรงดันรายเซลล์ (<span id="cellCountLabel">96</span> เซลล์)</div>
         <div id="cellsGrid" class="cells-grid"></div>
       </div>
     </section>
 
+    <!-- แท็บ 2: ระบบรถ / ECU -->
+    <section id="tab-vehicle" class="tab-page">
+      <div class="card">
+        <div class="card-title">Vehicle Info & 5/5 ECU Scan</div>
+        <div class="grid-3">
+          <div class="subsys-box">
+            <div class="subsys-lbl">12V Battery</div>
+            <div id="v12Val" class="subsys-val">13.9 V</div>
+            <div class="subsys-ok">Charging OK</div>
+          </div>
+          <div class="subsys-box">
+            <div class="subsys-lbl">Motor & MCU</div>
+            <div id="motorTempVal" class="subsys-val">44 °C</div>
+            <div class="subsys-ok">Drive Ready</div>
+          </div>
+          <div class="subsys-box">
+            <div class="subsys-lbl">HVAC & Chiller</div>
+            <div id="hvacTempVal" class="subsys-val">24 °C</div>
+            <div class="subsys-ok">Thermal Normal</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">DTC Read / Erase & VIN</div>
+        <div class="kpi-sub" style="margin-bottom:8px;">VIN: <span id="vinVal">LW4xxxxxxxxxxxxxx</span> | ECU Scan: <span id="ecuScanVal">5/5 OK</span></div>
+        <div class="btn-row">
+          <button class="btn cyan" onclick="readDtc()">Read Codes (03)</button>
+          <button class="btn warn" onclick="eraseDtc()">Erase Codes (04)</button>
+          <button class="btn" onclick="sendCmd('22F190')">Request VIN</button>
+        </div>
+        <div id="dtcStatus" class="kpi-sub">สถานะ DTC: ไม่พบรหัสผิดปกติ (No Fault Codes)</div>
+      </div>
+    </section>
+
+    <!-- แท็บ 3: กราฟ -->
     <section id="tab-chart" class="tab-page">
       <div class="card">
         <div class="card-title">กราฟเปรียบเทียบแรงดันรายเซลล์ (V)</div>
@@ -337,6 +345,7 @@
       </div>
     </section>
 
+    <!-- แท็บ 4: คอนโซล OBD2 -->
     <section id="tab-console" class="tab-page">
       <div class="card">
         <div class="card-title">คำสั่งด่วน OBD2 / UDS</div>
@@ -356,6 +365,7 @@
       </div>
     </section>
 
+    <!-- แท็บ 5: ตั้งค่า -->
     <section id="tab-settings" class="tab-page">
       <div class="card">
         <div class="card-title">การเชื่อมต่อ Vgate iCar Pro 2S (BLE)</div>
@@ -389,7 +399,8 @@
   <div class="app-footer-credit">Free By COCO.Ubon</div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('overview', this)">ภาพรวม</button>
+    <button class="nav-btn active" onclick="switchTab('overview', this)">แบตเตอรี่</button>
+    <button class="nav-btn" onclick="switchTab('vehicle', this)">ระบบรถ</button>
     <button class="nav-btn" onclick="switchTab('chart', this)">กราฟ</button>
     <button class="nav-btn" onclick="switchTab('console', this)">คอนโซล</button>
     <button class="nav-btn" onclick="switchTab('settings', this)">ตั้งค่า</button>
@@ -399,76 +410,113 @@
     let cellCount = 96;
     let voltages = [];
     let temps = [31, 31, 32, 32, 31, 30, 31, 31];
+    let soc = 78.4;
+    let soh = 99.2;
     let bleDeviceId = null;
     let bleServiceUuid = "0000fff0-0000-1000-8000-00805f9b34fb";
     let bleCharUuid = "0000fff1-0000-1000-8000-00805f9b34fb";
     let isBleConnected = false;
 
     function switchTab(tab, btn) {
-      document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + tab).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      if (tab === 'chart') drawChart();
+      document.querySelectorAll(".tab-page").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (tab === "chart") drawChart();
     }
 
     function randomizeCells() {
       voltages = Array.from({ length: cellCount }, () => +(3.305 + Math.random() * 0.025).toFixed(3));
       temps = Array.from({ length: 8 }, () => +(29 + Math.random() * 5).toFixed(1));
+      soc = +(35 + Math.random() * 60).toFixed(1);
+      soh = +(96 + Math.random() * 3.9).toFixed(1);
+      document.getElementById("v12Val").textContent = (13.6 + Math.random() * 0.6).toFixed(1) + " V";
+      document.getElementById("motorTempVal").textContent = (38 + Math.random() * 16).toFixed(0) + " °C";
+      document.getElementById("hvacTempVal").textContent = (21 + Math.random() * 6).toFixed(0) + " °C";
       renderAll();
     }
 
     function simulateFault() {
       randomizeCells();
-      if (voltages.length > 24) {
-        voltages[24] = 3.120;
-      }
+      if (voltages.length > 24) voltages[24] = 3.120;
       renderAll();
     }
 
     function setCellCount(count) {
       cellCount = count;
-      document.getElementById('cellCountLabel').textContent = count;
+      document.getElementById("cellCountLabel").textContent = count;
       randomizeCells();
     }
 
     function renderAll() {
       const minV = Math.min(...voltages);
       const maxV = Math.max(...voltages);
+      const avgV = voltages.reduce((a, b) => a + b, 0) / voltages.length;
       const deltaV = +(maxV - minV).toFixed(3);
+      const packV = voltages.reduce((a, b) => a + b, 0);
 
-      document.getElementById('minVal').textContent = minV.toFixed(3);
-      document.getElementById('maxVal').textContent = maxV.toFixed(3);
-      document.getElementById('deltaVal').textContent = deltaV.toFixed(3);
+      document.getElementById("socVal").textContent = soc + "%";
+      document.getElementById("sohVal").textContent = soh + "%";
+      document.getElementById("socRing").style.setProperty("--pct", soc + "%");
+      document.getElementById("sohRing").style.setProperty("--pct", soh + "%");
+      document.getElementById("packVoltVal").textContent = packV.toFixed(1);
+      document.getElementById("hvFill").style.width = Math.max(6, Math.min(100, soc)) + "%";
 
-      const tempGrid = document.getElementById('tempGrid');
-      tempGrid.innerHTML = temps.map((t, i) => `
+      document.getElementById("minVal").textContent = minV.toFixed(3);
+      document.getElementById("maxVal").textContent = maxV.toFixed(3);
+      document.getElementById("avgVal").textContent = avgV.toFixed(3);
+      document.getElementById("deltaVal").textContent = deltaV.toFixed(3);
+
+      const size = Math.ceil(voltages.length / 4);
+      const rows = [0, 1, 2, 3].map(g => {
+        const slice = voltages.slice(g * size, (g + 1) * size);
+        const gAvg = slice.reduce((a, b) => a + b, 0) / Math.max(slice.length, 1);
+        const gDiff = (gAvg - avgV).toFixed(3);
+        const gTemp = temps[g * 2] ?? temps[0];
+        return `<tr><td>Pack ${g + 1}</td><td>${gAvg.toFixed(3)}V</td><td>${gTemp}°C</td><td>${gDiff}V</td></tr>`;
+      }).join("");
+      document.getElementById("deltaTableBody").innerHTML = rows;
+
+      document.getElementById("tempGrid").innerHTML = temps.map((t, i) => `
         <div class="temp-box">
           <div class="temp-label">T${i + 1}</div>
           <div class="temp-val">${t}°C</div>
         </div>
-      `).join('');
+      `).join("");
 
-      const cellsGrid = document.getElementById('cellsGrid');
-      cellsGrid.innerHTML = voltages.map((v, i) => {
+      document.getElementById("cellsGrid").innerHTML = voltages.map((v, i) => {
         const diff = maxV - v;
-        let cls = '';
-        if (diff >= 0.12) cls = 'danger';
-        else if (diff >= 0.05) cls = 'warn';
+        let cls = "";
+        if (diff >= 0.12) cls = "danger";
+        else if (diff >= 0.05) cls = "warn";
         return `
           <div class="cell-item ${cls}" onclick="logMsg('Cell #${String(i + 1).padStart(3, '0')} = ' + ${v} + ' V')">
             <div class="cell-id">#${String(i + 1).padStart(3, '0')}</div>
             <div class="cell-v">${v.toFixed(3)}V</div>
           </div>
         `;
-      }).join('');
+      }).join("");
 
       drawChart();
     }
 
+    function readDtc() {
+      sendCmd("03");
+      document.getElementById("dtcStatus").textContent = isBleConnected
+        ? "สถานะ DTC: รอผลตอบกลับจาก ECU..."
+        : "สถานะ DTC: [DEMO] ไม่พบรหัสผิดปกติ (0 DTC)";
+    }
+
+    function eraseDtc() {
+      sendCmd("04");
+      document.getElementById("dtcStatus").textContent = isBleConnected
+        ? "สถานะ DTC: ส่งคำสั่งลบโค้ดแล้ว"
+        : "สถานะ DTC: [DEMO] ล้างโค้ดจำลองเรียบร้อย";
+    }
+
     function drawChart() {
-      const canvas = document.getElementById('voltageChart');
-      const ctx = canvas.getContext('2d');
+      const canvas = document.getElementById("voltageChart");
+      const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
@@ -483,13 +531,13 @@
         const barH = Math.max(8, ratio * (h - 40));
         const x = 20 + idx * barW;
         const y = h - 20 - barH;
-        ctx.fillStyle = (maxV - v) >= 0.12 ? '#ef4444' : ((maxV - v) >= 0.05 ? '#f59e0b' : '#10b981');
+        ctx.fillStyle = (maxV - v) >= 0.12 ? "#ef4444" : ((maxV - v) >= 0.05 ? "#f59e0b" : "#10b981");
         ctx.fillRect(x, y, Math.max(2, barW - 1), barH);
       });
     }
 
     function logMsg(msg) {
-      const log = document.getElementById('consoleLog');
+      const log = document.getElementById("consoleLog");
       log.textContent += `\n${msg}`;
       log.scrollTop = log.scrollHeight;
     }
@@ -505,16 +553,12 @@
 
     function getNativeBlePlugin() {
       const cap = window.Capacitor;
-      if (cap && cap.Plugins && cap.Plugins.BluetoothLe) {
-        return cap.Plugins.BluetoothLe;
-      }
+      if (cap && cap.Plugins && cap.Plugins.BluetoothLe) return cap.Plugins.BluetoothLe;
       return null;
     }
 
     function stringToHex(str) {
-      return Array.from(new TextEncoder().encode(str))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
+      return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
     function dataViewToText(value) {
@@ -555,20 +599,14 @@
           setBleStatus("อุปกรณ์หลุดการเชื่อมต่อ", true);
         });
 
-        await BleClient.startNotifications(
-          bleDeviceId,
-          bleServiceUuid,
-          bleCharUuid,
-          (value) => {
-            const text = dataViewToText(value);
-            if (text) logMsg("RX < " + text);
-          }
-        );
+        await BleClient.startNotifications(bleDeviceId, bleServiceUuid, bleCharUuid, (value) => {
+          const text = dataViewToText(value);
+          if (text) logMsg("RX < " + text);
+        });
 
         isBleConnected = true;
         document.getElementById("connBadge").textContent = "BLE CONNECTED";
         setBleStatus("เชื่อมต่อสำเร็จ: " + (device.name || bleDeviceId));
-
         await sendCmd("ATZ");
       } catch (err) {
         const errMsg = err?.message || String(err);
@@ -602,9 +640,7 @@
     async function enableDemo() {
       const BleClient = getNativeBlePlugin();
       if (isBleConnected && bleDeviceId && BleClient) {
-        try {
-          await BleClient.disconnect({ deviceId: bleDeviceId });
-        } catch (_) {}
+        try { await BleClient.disconnect({ deviceId: bleDeviceId }); } catch (_) {}
       }
       isBleConnected = false;
       bleDeviceId = null;
