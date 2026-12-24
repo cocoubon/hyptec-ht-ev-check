@@ -44,7 +44,7 @@ jobs:
           elif [ -f package.json ]; then
             npm install
           fi
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/android@6.1.2 @capacitor-community/bluetooth-le@6.0.0
 
       - name: Ensure Android project exists
         run: |
