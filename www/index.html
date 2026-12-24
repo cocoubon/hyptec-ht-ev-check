@@ -1639,8 +1639,8 @@
     }
 
     async function connectBle() {
-      bleServiceUuid = (document.getElementById("serviceUuid")?.value || bleServiceUuid).trim();
-      bleCharUuid = (document.getElementById("charUuid")?.value || bleCharUuid).trim();
+      const inputSvc = (document.getElementById("serviceUuid")?.value || bleServiceUuid).trim();
+      const inputChar = (document.getElementById("charUuid")?.value || bleCharUuid).trim();
       const BleClient = getNativeBlePlugin();
       if (!BleClient) return alert("ไม่พบปลั๊กอิน Native BluetoothLe");
 
@@ -1648,8 +1648,8 @@
         setBleStatus("กำลังขอสิทธิ์และเปิด Bluetooth...");
         await BleClient.initialize({ androidNeverForLocation: true });
 
+        // ไม่ใส่ optionalServices บังคับ เพื่อกัน Android กรอง IOS-Vlink ทิ้งจน No device found
         const device = await BleClient.requestDevice({
-          optionalServices: [bleServiceUuid],
           allowDuplicates: false
         });
         if (!device || !device.deviceId) {
@@ -1659,9 +1659,30 @@
         bleDeviceId = device.deviceId;
         setBleStatus("กำลังเชื่อมต่อไปยัง " + (device.name || bleDeviceId) + "...");
 
-        await BleClient.connect({
-          deviceId: bleDeviceId
-        });
+        await BleClient.connect({ deviceId: bleDeviceId });
+
+        let svcUuid = inputSvc;
+        let charUuid = inputChar;
+        if (typeof BleClient.getServices === "function") {
+          try {
+            const services = await BleClient.getServices({ deviceId: bleDeviceId });
+            const svcList = services?.services || services || [];
+            for (const svc of svcList) {
+              const chars = svc.characteristics || [];
+              const rwChar = chars.find(c =>
+                c.properties?.notify || c.properties?.indicate || c.properties?.write || c.properties?.writeWithoutResponse
+              );
+              if (rwChar) {
+                svcUuid = svc.uuid;
+                charUuid = rwChar.uuid;
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+
+        bleServiceUuid = svcUuid;
+        bleCharUuid = charUuid;
 
         await BleClient.startNotifications({
           deviceId: bleDeviceId,
@@ -1677,7 +1698,7 @@
         isBleConnected = true;
         document.getElementById("connBadge").textContent = "BLE CONNECTED";
         renderTelemetry();
-        setBleStatus("เชื่อมต่อสำเร็จ: " + (device.name || bleDeviceId));
+        setBleStatus(`เชื่อมต่อสำเร็จ: ${device.name || bleDeviceId} (${bleCharUuid})`);
         await sendCmd("ATZ");
       } catch (err) {
         isBleConnected = false;
