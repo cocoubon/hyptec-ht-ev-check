@@ -752,11 +752,11 @@
         </div>
         <div class="field">
           <label>Service UUID (BLE)</label>
-          <input id="serviceUuid" type="text" value="0000fff0-0000-1000-8000-00805f9b34fb" />
+          <input id="serviceUuid" type="text" value="e7810a71-73ae-499d-8c15-faa9aef0c3f2" />
         </div>
         <div class="field">
           <label>Notify / Write Characteristic UUID</label>
-          <input id="charUuid" type="text" value="0000fff1-0000-1000-8000-00805f9b34fb" />
+          <input id="charUuid" type="text" value="bef8d6c9-9c21-4c9e-b632-bd58c1009f9f" />
         </div>
       </div>
     </section>
@@ -779,14 +779,22 @@
     const MOTOR_TEMP_OVER_C = 85.0;
     const PLACES_KEY_STORAGE = "hyptec_google_places_key";
 
+    const PREFERRED_OBD_SERVICES = [
+      "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+      "0000ff12-0000-1000-8000-00805f9b34fb",
+      "000018f0-0000-1000-8000-00805f9b34fb",
+      "0000fff0-0000-1000-8000-00805f9b34fb"
+    ];
+
     let telemetry = {
       voltages: [], cellTemps: [], soc: null, soh: null,
       packVoltage: null, vin: null, v12: null, motorTemp: null, source: "NONE"
     };
     let rxBuffer = "";
     let bleDeviceId = null;
-    let bleServiceUuid = "0000fff0-0000-1000-8000-00805f9b34fb";
-    let bleCharUuid = "0000fff1-0000-1000-8000-00805f9b34fb";
+    let bleServiceUuid = "e7810a71-73ae-499d-8c15-faa9aef0c3f2";
+    let bleCharUuid = "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f";
+    let bleWriteCharUuid = "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f";
     let isBleConnected = false;
 
     // สถานะระบบนำทาง GlassDash
@@ -816,6 +824,10 @@
 
     let voiceNavEnabled = true;
     const spokenStepStages = new Set();
+
+    function normalizeUuid(u) {
+      return (u || "").trim().toLowerCase();
+    }
 
     function savePlacesKey(val) {
       localStorage.setItem(PLACES_KEY_STORAGE, (val || "").trim());
@@ -1638,6 +1650,30 @@
       for (const seg of segments) { const frame = seg.trim(); if (!frame) continue; logMsg("RX < " + frame.replace(/\r?\n+/g, " | ")); parseElm327Frame(frame); }
     }
 
+    async function writeBlePayload(BleClient, hexValue) {
+      const targetChar = bleWriteCharUuid || bleCharUuid;
+      const params = {
+        deviceId: bleDeviceId,
+        service: bleServiceUuid,
+        characteristic: targetChar,
+        value: hexValue
+      };
+
+      if (typeof BleClient.writeWithoutResponse === "function") {
+        try {
+          await BleClient.writeWithoutResponse(params);
+          return;
+        } catch (_) {}
+      }
+
+      try {
+        await BleClient.write({ ...params, writeType: "noResponse" });
+        return;
+      } catch (_) {}
+
+      await BleClient.write(params);
+    }
+
     async function connectBle() {
       const inputSvc = (document.getElementById("serviceUuid")?.value || bleServiceUuid).trim();
       const inputChar = (document.getElementById("charUuid")?.value || bleCharUuid).trim();
@@ -1646,35 +1682,82 @@
 
       try {
         setBleStatus("กำลังขอสิทธิ์และเปิด Bluetooth...");
-        await BleClient.initialize({ androidNeverForLocation: true });
+        await BleClient.initialize({ androidNeverForLocation: false });
 
-        // ไม่ใส่ optionalServices บังคับ เพื่อกัน Android กรอง IOS-Vlink ทิ้งจน No device found
-        const device = await BleClient.requestDevice({
-          allowDuplicates: false
-        });
+        let device = null;
+        if (typeof BleClient.requestLEScan === "function") {
+          setBleStatus("กำลังสแกนหา IOS-Vlink (41:42:86:9B:A9:5E)...");
+          device = await new Promise((resolve, reject) => {
+            let done = false;
+            const timer = setTimeout(async () => {
+              if (done) return;
+              done = true;
+              try { await BleClient.stopLEScan(); } catch (_) {}
+              reject(new Error("สแกน 8 วิ ไม่เจอ IOS-Vlink ใน requestLEScan"));
+            }, 8000);
+
+            BleClient.requestLEScan({ allowDuplicates: true }, async (res) => {
+              const d = res?.device || {};
+              const id = (d.deviceId || "").toUpperCase();
+              const name = (d.name || res?.localName || "").toLowerCase();
+              if (id === "41:42:86:9B:A9:5E" || name.includes("vlink") || name.includes("vgate")) {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                try { await BleClient.stopLEScan(); } catch (_) {}
+                resolve(d);
+              }
+            }).catch(async (err) => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              try { await BleClient.stopLEScan(); } catch (_) {}
+              reject(err);
+            });
+          });
+        } else {
+          device = await BleClient.requestDevice({ allowDuplicates: false });
+        }
+
         if (!device || !device.deviceId) {
           throw new Error("ไม่ได้รับ deviceId จากอุปกรณ์ที่เลือก");
         }
 
         bleDeviceId = device.deviceId;
         setBleStatus("กำลังเชื่อมต่อไปยัง " + (device.name || bleDeviceId) + "...");
-
         await BleClient.connect({ deviceId: bleDeviceId });
 
         let svcUuid = inputSvc;
         let charUuid = inputChar;
+        let writeCharUuid = inputChar;
+
         if (typeof BleClient.getServices === "function") {
           try {
             const services = await BleClient.getServices({ deviceId: bleDeviceId });
-            const svcList = services?.services || services || [];
+            const svcList = [...(services?.services || services || [])].sort((a, b) => {
+              const ia = PREFERRED_OBD_SERVICES.indexOf(normalizeUuid(a.uuid));
+              const ib = PREFERRED_OBD_SERVICES.indexOf(normalizeUuid(b.uuid));
+              return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            });
+
             for (const svc of svcList) {
               const chars = svc.characteristics || [];
-              const rwChar = chars.find(c =>
-                c.properties?.notify || c.properties?.indicate || c.properties?.write || c.properties?.writeWithoutResponse
+              const combo = chars.find(c =>
+                (c.properties?.notify || c.properties?.indicate) &&
+                (c.properties?.write || c.properties?.writeWithoutResponse)
               );
-              if (rwChar) {
+              if (combo) {
                 svcUuid = svc.uuid;
-                charUuid = rwChar.uuid;
+                charUuid = combo.uuid;
+                writeCharUuid = combo.uuid;
+                break;
+              }
+              const notifyChar = chars.find(c => c.properties?.notify || c.properties?.indicate);
+              const writeChar = chars.find(c => c.properties?.write || c.properties?.writeWithoutResponse);
+              if (notifyChar && writeChar) {
+                svcUuid = svc.uuid;
+                charUuid = notifyChar.uuid;
+                writeCharUuid = writeChar.uuid;
                 break;
               }
             }
@@ -1683,22 +1766,26 @@
 
         bleServiceUuid = svcUuid;
         bleCharUuid = charUuid;
+        bleWriteCharUuid = writeCharUuid;
 
-        await BleClient.startNotifications({
-          deviceId: bleDeviceId,
-          service: bleServiceUuid,
-          characteristic: bleCharUuid
-        }, (res) => {
-          const value = res?.value ?? res;
-          if (value) {
-            handleObdStreamChunk(dataViewToText(value));
+        const svcInputEl = document.getElementById("serviceUuid");
+        const charInputEl = document.getElementById("charUuid");
+        if (svcInputEl) svcInputEl.value = bleServiceUuid;
+        if (charInputEl) charInputEl.value = bleCharUuid;
+
+        await BleClient.startNotifications(
+          { deviceId: bleDeviceId, service: bleServiceUuid, characteristic: bleCharUuid },
+          (res) => {
+            const val = res?.value ?? res;
+            if (val) handleObdStreamChunk(dataViewToText(val));
           }
-        });
+        );
 
         isBleConnected = true;
         document.getElementById("connBadge").textContent = "BLE CONNECTED";
         renderTelemetry();
         setBleStatus(`เชื่อมต่อสำเร็จ: ${device.name || bleDeviceId} (${bleCharUuid})`);
+        await new Promise(r => setTimeout(r, 400));
         await sendCmd("ATZ");
       } catch (err) {
         isBleConnected = false;
@@ -1710,16 +1797,12 @@
 
     async function sendCmd(cmd) {
       if (!cmd) return;
-      logMsg("TX > " + cmd.trim());
+      const cleanCmd = cmd.trim();
+      logMsg("TX > " + cleanCmd);
       const BleClient = getNativeBlePlugin();
       if (isBleConnected && bleDeviceId && BleClient) {
         try {
-          await BleClient.write({
-            deviceId: bleDeviceId,
-            service: bleServiceUuid,
-            characteristic: bleCharUuid,
-            value: stringToHex(cmd.trim() + "\r")
-          });
+          await writeBlePayload(BleClient, stringToHex(cleanCmd + "\r"));
         } catch (err) {
           setBleStatus("ส่งคำสั่งไม่สำเร็จ: " + (err?.message || err), true);
         }
