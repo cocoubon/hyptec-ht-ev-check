@@ -1217,7 +1217,6 @@
       } else if (slotKey === "origin") {
         originSource = "manual";
         originCoord = [place.lat, place.lon];
-        document.getElementById("originSearchLabel") && null;
         document.getElementById("originSourceLabel").textContent = "ล็อกต้นทางเอง";
         document.getElementById("originSearchInput").value = `${place.name} (${coordStr})`;
         document.getElementById("originCoordTag").textContent = coordStr;
@@ -1644,19 +1643,48 @@
       bleCharUuid = (document.getElementById("charUuid")?.value || bleCharUuid).trim();
       const BleClient = getNativeBlePlugin();
       if (!BleClient) return alert("ไม่พบปลั๊กอิน Native BluetoothLe");
+
       try {
         setBleStatus("กำลังขอสิทธิ์และเปิด Bluetooth...");
         await BleClient.initialize({ androidNeverForLocation: true });
-        const device = await BleClient.requestDevice({ optionalServices: [bleServiceUuid], allowDuplicates: false });
+
+        const device = await BleClient.requestDevice({
+          optionalServices: [bleServiceUuid],
+          allowDuplicates: false
+        });
+        if (!device || !device.deviceId) {
+          throw new Error("ไม่ได้รับ deviceId จากอุปกรณ์ที่เลือก");
+        }
+
         bleDeviceId = device.deviceId;
-        await BleClient.connect(bleDeviceId, () => { isBleConnected = false; bleDeviceId = null; document.getElementById("connBadge").textContent = "DISCONNECTED"; renderTelemetry(); });
-        await BleClient.startNotifications(bleDeviceId, bleServiceUuid, bleCharUuid, (v) => handleObdStreamChunk(dataViewToText(v)));
+        setBleStatus("กำลังเชื่อมต่อไปยัง " + (device.name || bleDeviceId) + "...");
+
+        await BleClient.connect({
+          deviceId: bleDeviceId
+        });
+
+        await BleClient.startNotifications({
+          deviceId: bleDeviceId,
+          service: bleServiceUuid,
+          characteristic: bleCharUuid
+        }, (res) => {
+          const value = res?.value ?? res;
+          if (value) {
+            handleObdStreamChunk(dataViewToText(value));
+          }
+        });
+
         isBleConnected = true;
         document.getElementById("connBadge").textContent = "BLE CONNECTED";
         renderTelemetry();
         setBleStatus("เชื่อมต่อสำเร็จ: " + (device.name || bleDeviceId));
         await sendCmd("ATZ");
-      } catch (err) { setBleStatus(err?.message || String(err), true); }
+      } catch (err) {
+        isBleConnected = false;
+        bleDeviceId = null;
+        document.getElementById("connBadge").textContent = "WAIT OBD";
+        setBleStatus(err?.message || String(err), true);
+      }
     }
 
     async function sendCmd(cmd) {
@@ -1664,18 +1692,40 @@
       logMsg("TX > " + cmd.trim());
       const BleClient = getNativeBlePlugin();
       if (isBleConnected && bleDeviceId && BleClient) {
-        try { await BleClient.write({ deviceId: bleDeviceId, service: bleServiceUuid, characteristic: bleCharUuid, value: stringToHex(cmd.trim() + "\r") }); }
-        catch (err) { setBleStatus("ส่งคำสั่งไม่สำเร็จ: " + (err?.message || err), true); }
+        try {
+          await BleClient.write({
+            deviceId: bleDeviceId,
+            service: bleServiceUuid,
+            characteristic: bleCharUuid,
+            value: stringToHex(cmd.trim() + "\r")
+          });
+        } catch (err) {
+          setBleStatus("ส่งคำสั่งไม่สำเร็จ: " + (err?.message || err), true);
+        }
       }
     }
 
     async function enableDemo() {
       const BleClient = getNativeBlePlugin();
-      if (isBleConnected && bleDeviceId && BleClient) { try { await BleClient.disconnect({ deviceId: bleDeviceId }); } catch (_) {} }
-      isBleConnected = false; bleDeviceId = null;
+      if (isBleConnected && bleDeviceId && BleClient) {
+        try { await BleClient.disconnect({ deviceId: bleDeviceId }); } catch (_) {}
+      }
+      isBleConnected = false;
+      bleDeviceId = null;
       document.getElementById("connBadge").textContent = "WAIT OBD";
       clearTelemetry();
     }
+
+    window.addEventListener("bleDeviceDisconnected", (ev) => {
+      const id = ev?.detail?.deviceId || ev?.deviceId;
+      if (!bleDeviceId || !id || id === bleDeviceId) {
+        isBleConnected = false;
+        bleDeviceId = null;
+        document.getElementById("connBadge").textContent = "DISCONNECTED";
+        renderTelemetry();
+        setBleStatus("อุปกรณ์ BLE ตัดการเชื่อมต่อแล้ว", true);
+      }
+    });
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.getVoices();
