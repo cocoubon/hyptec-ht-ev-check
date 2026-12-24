@@ -1444,13 +1444,15 @@
 
       if (typeof BleClient.addListener === "function") {
         const evNames = [
-          `notification:${bleDeviceId}:${normalizeUuid(bleServiceUuid)}.${normalizeUuid(bleCharUuid)}`,
-          "notification"
+          "notification",
+          `notification:${bleDeviceId}`,
+          `notification:${bleDeviceId}:${normalizeUuid(bleServiceUuid)}.${normalizeUuid(bleCharUuid)}`
         ];
         for (const evName of evNames) {
           try {
             const handle = await BleClient.addListener(evName, (res) => {
               if (evName === "notification" && res?.deviceId && res.deviceId !== bleDeviceId) return;
+              logMsg("EV_HIT " + evName + ": " + JSON.stringify(res));
               const val = res?.value ?? res;
               if (val) handleObdStreamChunk(dataViewToText(val));
             });
