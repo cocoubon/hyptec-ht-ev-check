@@ -791,6 +791,7 @@
     let bleCharUuid = "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f";
     let bleWriteCharUuid = "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f";
     let isBleConnected = false;
+    let bleNotifyListeners = [];
 
     let navMap = null;
     let routeLayer = null;
@@ -1344,6 +1345,16 @@
     function stringToHex(str) { return Array.from(new TextEncoder().encode(str)).map(b => b.toString(16).padStart(2, "0")).join(""); }
     function dataViewToText(value) { return value ? new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)) : ""; }
 
+    function clearBleNotifyListeners() {
+      for (const rem of bleNotifyListeners) {
+        try {
+          if (typeof rem === "function") rem();
+          else if (rem && typeof rem.remove === "function") rem.remove();
+        } catch (_) {}
+      }
+      bleNotifyListeners = [];
+    }
+
     function extractPayloadBytes(rawLine) {
       const upper = rawLine.toUpperCase();
       if (/^(OK|NO DATA|ERROR|STOPPED|SEARCHING|\?|BUS INIT|UNABLE TO CONNECT)/.test(upper)) return { kind: "status", text: rawLine };
@@ -1393,10 +1404,18 @@
     }
 
     function handleObdStreamChunk(chunk) {
-      rxBuffer += chunk;
+      if (chunk !== undefined && chunk !== null && chunk !== "") {
+        logMsg("RX_RAW: " + JSON.stringify(chunk));
+      }
+      rxBuffer += String(chunk || "");
       const segments = rxBuffer.split(">");
       rxBuffer = segments.pop() || "";
-      for (const seg of segments) { const frame = seg.trim(); if (!frame) continue; logMsg("RX < " + frame.replace(/\r?\n+/g, " | ")); parseElm327Frame(frame); }
+      for (const seg of segments) {
+        const frame = seg.trim();
+        if (!frame) continue;
+        logMsg("RX < " + frame.replace(/\r?\n+/g, " | "));
+        parseElm327Frame(frame);
+      }
     }
 
     async function writeBlePayload(BleClient, hexValue) {
@@ -1458,6 +1477,7 @@
       if (!BleClient) return alert("ไม่พบปลั๊กอิน Native BluetoothLe");
 
       try {
+        clearBleNotifyListeners();
         setBleStatus("กำลังขอสิทธิ์และเปิด Bluetooth...");
         await BleClient.initialize({ androidNeverForLocation: false });
 
@@ -1510,13 +1530,29 @@
           if (val) handleObdStreamChunk(dataViewToText(val));
         });
 
+        if (typeof BleClient.addListener === "function") {
+          const notifKey = `notification:${bleDeviceId}:${normalizeUuid(bleServiceUuid)}.${normalizeUuid(bleCharUuid)}`;
+          const fallbackEvents = [notifKey, "notification"];
+          for (const evName of fallbackEvents) {
+            try {
+              const handle = await BleClient.addListener(evName, (res) => {
+                if (evName === "notification" && res?.deviceId && res.deviceId !== bleDeviceId) return;
+                const val = res?.value ?? res;
+                if (val) handleObdStreamChunk(dataViewToText(val));
+              });
+              if (handle) bleNotifyListeners.push(handle);
+            } catch (_) {}
+          }
+        }
+
         isBleConnected = true;
         document.getElementById("connBadge").textContent = "BLE CONNECTED";
         renderTelemetry();
         setBleStatus(`เชื่อมต่อสำเร็จ: ${device.name || bleDeviceId} (${bleCharUuid})`);
-        await new Promise(r => setTimeout(r, 400));
+        await new Promise(r => setTimeout(r, 800));
         await sendCmd("ATZ");
       } catch (err) {
+        clearBleNotifyListeners();
         isBleConnected = false; bleDeviceId = null;
         document.getElementById("connBadge").textContent = "WAIT OBD";
         setBleStatus(err?.message || String(err), true);
@@ -1535,6 +1571,7 @@
     }
 
     async function enableDemo() {
+      clearBleNotifyListeners();
       const BleClient = getNativeBlePlugin();
       if (isBleConnected && bleDeviceId && BleClient) { try { await BleClient.disconnect({ deviceId: bleDeviceId }); } catch (_) {} }
       isBleConnected = false; bleDeviceId = null;
@@ -1545,6 +1582,7 @@
     window.addEventListener("bleDeviceDisconnected", (ev) => {
       const id = ev?.detail?.deviceId || ev?.deviceId;
       if (!bleDeviceId || !id || id === bleDeviceId) {
+        clearBleNotifyListeners();
         isBleConnected = false; bleDeviceId = null;
         document.getElementById("connBadge").textContent = "DISCONNECTED";
         renderTelemetry(); setBleStatus("อุปกรณ์ BLE ตัดการเชื่อมต่อแล้ว", true);
